@@ -111,19 +111,26 @@ public abstract class Projectile : MonoBehaviour
             OnLifetimeExpired();
     }
 
-    protected virtual bool CanHit(Collider2D targetCollider)
+    protected virtual bool CanHit(Collider2D targetCollider) => CanHit(targetCollider, enemiesAndBreakablesOnly: false);
+
+    protected bool CanHit(Collider2D targetCollider, bool enemiesAndBreakablesOnly)
     {
         if ((Data.LayerMask.value & (1 << targetCollider.gameObject.layer)) == 0)
             return false;
-        if (targetCollider.isTrigger && targetCollider.GetComponentInParent<IDamageable>() == null)
+        IDamageable target = targetCollider.GetComponentInParent<IDamageable>();
+        if (target == null)
+            return !targetCollider.isTrigger;
+
+        if (target.IsDead || _hitTargets.Contains(target) || (enemiesAndBreakablesOnly && !IsEnemyOrBreakable(target)))
             return false;
-        IDamageable damageableTarget = targetCollider.GetComponentInParent<IDamageable>();
-        if (damageableTarget is ActorHealth health && !health.AcceptsDamageFrom(Data.Attacker))
-            return false;
-        if (damageableTarget != null && (damageableTarget.IsDead || _hitTargets.Contains(damageableTarget)))
-            return false;
-        return Data.Attacker == null || targetCollider.GetComponentInParent<ActorStats>() != Data.Attacker;
+
+        ActorStats attacker = Data.Attacker;
+        return !(target is ActorHealth health)
+            || ((attacker == null || health != attacker.GetComponent<ActorHealth>()) && health.AcceptsDamageFrom(attacker));
     }
+
+    protected static bool IsEnemyOrBreakable(IDamageable target) =>
+        target is ActorHealth health ? health.TryGetComponent<Enemy>(out _) : target != null;
 
     public virtual void OnHit(Collider2D targetCollider)
     {

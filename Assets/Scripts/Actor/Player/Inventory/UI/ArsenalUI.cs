@@ -9,6 +9,10 @@ public sealed class ArsenalUI : NetworkBehaviour
     [SerializeField, Min(32f)] private float _slotSize = 64f;
     [SerializeField, Min(1)] private int _maxColumns = 1;
     private GameObject _canvasObject;
+    private NetworkPlayerArsenal _networkArsenal;
+    private Camera _camera;
+    private RectTransform _chargeMeter;
+    private readonly RectTransform[] _chargeFills = new RectTransform[4];
     private Font _font;
     private PlayerSlotBindings _slotBindings;
     private readonly List<Text> _bindingLabels = new List<Text>();
@@ -29,7 +33,6 @@ public sealed class ArsenalUI : NetworkBehaviour
         if (!isActiveAndEnabled || !IsSpawned || !IsClient || !IsOwner || _canvasObject != null)
             return;
         ActorArsenal arsenal = GetComponent<ActorArsenal>();
-        NetworkPlayerArsenal networkArsenal = GetComponent<NetworkPlayerArsenal>();
         int count = arsenal.WeaponSize;
         if (count <= 0)
             return;
@@ -59,11 +62,70 @@ public sealed class ArsenalUI : NetworkBehaviour
             Paint(slot, HudStyle.Slot);
             int index = i;
             slot.gameObject.AddComponent<ItemSlotUI>().Bind(() => arsenal.GetWeapon(index), arsenal, index,
-                arsenal.RequestChangeWeaponSlot, arsenal.RequestDropWeapon, arsenal.RequestSelectWeapon,
-                () => arsenal.ActiveWeaponIndex == index ? networkArsenal.WeaponCharge : -1f);
+                arsenal.RequestChangeWeaponSlot, arsenal.RequestDropWeapon, arsenal.RequestSelectWeapon);
             _bindingLabels.Add(HudStyle.Binding(slot, _slotBindings.GetBindingLabel(true, i)));
         }
         _slotBindings.BindingsChanged += RefreshBindings;
+        _networkArsenal = GetComponent<NetworkPlayerArsenal>();
+        CreateChargeMeter((RectTransform)panel.GetComponentInParent<Canvas>().transform);
+    }
+
+    private void CreateChargeMeter(RectTransform canvas)
+    {
+        const float squareSize = 12f;
+        const float gap = 4f;
+        float width = _chargeFills.Length * (squareSize + gap) - gap;
+        _chargeMeter = Rect("WeaponCharge", canvas, canvas.pivot, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(width, squareSize));
+        for (int i = 0; i < _chargeFills.Length; i++)
+        {
+            RectTransform square = Rect("Square", _chargeMeter, Vector2.zero, Vector2.zero,
+                new Vector2(i * (squareSize + gap), 0f), Vector2.one * squareSize);
+            Image background = square.gameObject.AddComponent<Image>();
+            background.color = new Color32(27, 28, 28, 205);
+            background.raycastTarget = false;
+            Outline outline = square.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color32(232, 224, 205, 255);
+            outline.effectDistance = new Vector2(1f, -1f);
+
+            RectTransform fill = Rect("Fill", square, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            Image image = fill.gameObject.AddComponent<Image>();
+            image.color = new Color32(255, 204, 111, 255);
+            image.raycastTarget = false;
+            _chargeFills[i] = fill;
+        }
+        _chargeMeter.gameObject.SetActive(false);
+    }
+
+    private void LateUpdate()
+    {
+        if (_chargeMeter == null)
+            return;
+
+        float progress = _networkArsenal.WeaponCharge;
+        if (progress < 0f || !_canvasObject.activeInHierarchy)
+        {
+            _chargeMeter.gameObject.SetActive(false);
+            return;
+        }
+
+        if (_camera == null)
+            _camera = Camera.main;
+        if (_camera == null)
+        {
+            _chargeMeter.gameObject.SetActive(false);
+            return;
+        }
+
+        Vector3 screenPoint = _camera.WorldToScreenPoint(transform.position + Vector3.up * 0.8f);
+        _chargeMeter.gameObject.SetActive(screenPoint.z > 0f);
+        if (screenPoint.z <= 0f)
+            return;
+
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            (RectTransform)_chargeMeter.parent, screenPoint, null, out Vector2 position);
+        _chargeMeter.anchoredPosition = position;
+        for (int i = 0; i < _chargeFills.Length; i++)
+            _chargeFills[i].anchorMax = new Vector2(Mathf.Clamp01(progress * _chargeFills.Length - i), 1f);
     }
 
     private void RefreshBindings()
@@ -77,6 +139,12 @@ public sealed class ArsenalUI : NetworkBehaviour
         if (_slotBindings != null)
             _slotBindings.BindingsChanged -= RefreshBindings;
         _bindingLabels.Clear();
+        if (_chargeMeter != null)
+        {
+            _chargeMeter.gameObject.SetActive(false);
+            Destroy(_chargeMeter.gameObject);
+            _chargeMeter = null;
+        }
         if (_canvasObject == null)
             return;
         _canvasObject.SetActive(false);

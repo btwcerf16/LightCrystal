@@ -84,7 +84,7 @@ public sealed class DarkenedDaggerWeapon : Weapon
             BeginThrow();
             return true;
         }
-        if (OwnerStats.GetComponent<EffectHandler>().IsSilenced)
+        if (SecondaryAttackType == EAttackType.Magic && IsOwnerSilenced)
         {
             OwnerStats.GetComponent<NetworkPlayerWallet>().ShowHint("Вы под действием безмолвия");
             return false;
@@ -115,8 +115,7 @@ public sealed class DarkenedDaggerWeapon : Weapon
         {
             if (_meleeHitTargets.Count >= TargetLimit)
                 break;
-            IDamageable hitTarget = targetCollider.GetComponentInParent<IDamageable>();
-            if (hitTarget == null || hitTarget.IsDead || _meleeHitTargets.Contains(hitTarget))
+            if (!TryGetDamageableTarget(targetCollider, out IDamageable hitTarget) || _meleeHitTargets.Contains(hitTarget))
                 continue;
             if (DamageCalculator.DealCriticalDamage(hitTarget, _damage, EDamageType.Physical, OwnerStats, out bool critical, isMelee: true) <= 0f)
                 continue;
@@ -141,7 +140,7 @@ public sealed class DarkenedDaggerWeapon : Weapon
             Direction = throwDirection,
             Speed = _projectileSpeed, LifeTime = _projectileRange / _projectileSpeed, LayerMask = _targetMask
         });
-        thrownProjectile.GetComponent<NetworkObject>().Spawn();
+        thrownProjectile.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         StartReturnTimer();
     }
 

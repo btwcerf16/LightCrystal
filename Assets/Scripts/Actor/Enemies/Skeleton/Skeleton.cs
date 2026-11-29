@@ -129,7 +129,7 @@ public sealed class Skeleton : Enemy
         };
         arrow.Launch(data);
         NetworkObject arrowObject = arrow.GetComponent<NetworkObject>();
-        arrowObject.Spawn();
+        arrowObject.Spawn(destroyWithScene: true);
         NetworkWorldAudio.Play(arrowObject.NetworkManager, WorldSoundId.SkeletonBowRelease, _muzzle.position);
     }
 

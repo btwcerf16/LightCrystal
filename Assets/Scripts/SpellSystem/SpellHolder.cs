@@ -15,8 +15,8 @@ public sealed class SpellHolder : MonoBehaviour
 
     public IReadOnlyList<Spell> Spells => _spells;
     public int Count => _spellConfigs.Length;
-    internal bool IsCasting => _arsenal?.ActiveWeapon is MagicWeapon { IsAttacking: true }
-        || _spells.Exists(spell => spell != null && spell.CastProgress >= 0f);
+    internal bool IsCasting => _arsenal?.ActiveWeapon?.IsCasting == true
+        || _spells.Exists(spell => spell != null && spell.IsCasting);
 
     public SpellConfig GetConfig(int index)
     {

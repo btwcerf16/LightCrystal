@@ -79,31 +79,11 @@ public sealed class NetworkPlayerArsenal : NetworkBehaviour
     {
         for (int i = 0; i < _arsenal.WeaponSize; i++)
         {
-            var slot = _slots[i];
-            var weapon = _arsenal.GetWeapon(i);
-            bool isOccupied = weapon != null;
-            bool unavailable = isOccupied && !weapon.IsAvailable;
-            int itemId = isOccupied ? weapon.ItemId : 0;
-            ulong uid = isOccupied ? weapon.Uid : 0;
-            EItemRarity rarity = isOccupied ? weapon.Rarity : EItemRarity.Common;
-            EnchantState enchants = weapon != null && weapon.TryGetComponent(out WeaponEnchants weaponEnchants) ? weaponEnchants.GetEnchantState() : default;
-            float cooldownDuration = isOccupied ? weapon.CooldownDuration : 0f;
-            double cooldownEndsAt = isOccupied ? weapon.CooldownEndsAt : 0d;
-
-            if (slot.IsConquered != isOccupied || slot.IsUnavailable != unavailable || slot.ItemId != itemId || slot.Uid != uid
-                || slot.Rarity != rarity || !slot.Enchants.Equals(enchants)
-                || slot.CooldownDuration != cooldownDuration || slot.CooldownEndsAt != cooldownEndsAt)
-            {
-                slot.IsConquered = isOccupied;
-                slot.IsUnavailable = unavailable;
-                slot.ItemId = itemId;
-                slot.Uid = uid;
-                slot.Rarity = rarity;
-                slot.Enchants = enchants;
-                slot.CooldownDuration = cooldownDuration;
-                slot.CooldownEndsAt = cooldownEndsAt;
+            Weapon weapon = _arsenal.GetWeapon(i);
+            NetworkInventorySlot slot = NetworkInventorySlot.FromItem(i, weapon);
+            slot.IsUnavailable = weapon != null && !weapon.IsAvailable;
+            if (!_slots[i].Equals(slot))
                 _slots[i] = slot;
-            }
         }
     }
 
@@ -112,30 +92,39 @@ public sealed class NetworkPlayerArsenal : NetworkBehaviour
         if (IsServer)
             return;
 
-        for (int i = 0; i < _slots.Count; i++)
+        if (change.Type == NetworkListEvent<NetworkInventorySlot>.EventType.Value
+            && change.Value.Uid != 0 && change.Value.Uid == change.PreviousValue.Uid)
         {
-            var slot = _slots[i];
-            if (!slot.IsConquered)
-            {
-                _arsenal.SetWeapon(slot.SlotIndex, 0UL);
-                continue;
-            }
+            ApplySlot(change.Value);
+            return;
+        }
 
-            if (slot.Uid == 0)
-            {
-                Debug.LogError("Received an arsenal weapon without a UID.", this);
-                continue;
-            }
+        for (int i = 0; i < _slots.Count; i++)
+            ApplySlot(_slots[i]);
+    }
 
-            Item item = _itemFactory.GetOrCreateItem(slot.ItemId, slot.Uid, _hand.HandTransform);
-            if (item is Weapon receivedWeapon)
-            {
-                if (!_itemFactory.ApplyItemState(item, slot.Rarity, slot.Enchants))
-                    continue;
-                receivedWeapon.SetAvailable(!slot.IsUnavailable);
-                item.SetCooldown(slot.CooldownDuration, slot.CooldownEndsAt);
-                _arsenal.SetWeapon(slot.SlotIndex, slot.Uid);
-            }
+    private void ApplySlot(NetworkInventorySlot slot)
+    {
+        if (!slot.IsConquered)
+        {
+            _arsenal.SetWeapon(slot.SlotIndex, 0UL);
+            return;
+        }
+
+        if (slot.Uid == 0)
+        {
+            Debug.LogError("Received an arsenal weapon without a UID.", this);
+            return;
+        }
+
+        Item item = _itemFactory.GetOrCreateItem(slot.ItemId, slot.Uid, _hand.HandTransform);
+        if (item is Weapon receivedWeapon)
+        {
+            if (!_itemFactory.ApplyItemState(item, slot.Rarity, slot.Enchants))
+                return;
+            receivedWeapon.SetAvailable(!slot.IsUnavailable);
+            item.SetCooldown(slot.CooldownDuration, slot.CooldownEndsAt);
+            _arsenal.SetWeapon(slot.SlotIndex, slot.Uid);
         }
     }
 

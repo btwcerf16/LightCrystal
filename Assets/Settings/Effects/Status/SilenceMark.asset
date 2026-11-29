@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SilenceMarkData
   EffectName: "Метка безмолвия"
   EffectDuration: 2
-  EffectDescription: "Накладывает безмолвие, когда истечёт таймер. Метку можно снять."
+  EffectDescription: "Чтобы избежать безмолвия, разбейте руну вне поля зрения или снимите метку до конца таймера."
   EffectStats: ""
   SpriteIcon: {fileID: 21300000, guid: 10d4862855be4babb3272ec7011bcba2, type: 3}
   EffectColor: {r: 0.77, g: 0.5, b: 0.95, a: 1}

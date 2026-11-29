@@ -58,6 +58,7 @@ public sealed class MagicWandWeapon : MagicWeapon
         _castDuration = (charged ? _chargeTime : _primaryCastTime) / CastSpeed;
         _chargeEndsAt = Time.time + _castDuration;
         _isAttacking = true;
+        SetCasting(true);
         return true;
     }
 
@@ -75,6 +76,7 @@ public sealed class MagicWandWeapon : MagicWeapon
 
         bool charged = _chargedCast;
         _isAttacking = false;
+        SetCasting(false);
         if (CheckSanity(charged ? _chargedSanityCost : _primarySanityCost, spend: true))
             Fire(charged);
     }
@@ -95,20 +97,19 @@ public sealed class MagicWandWeapon : MagicWeapon
         foreach (RaycastHit2D hit in _hits)
         {
             Collider2D collider = hit.collider;
-            if (collider == null || collider.GetComponentInParent<ActorStats>() == OwnerStats)
+            if (collider == null)
                 continue;
 
-            IDamageable target = collider.GetComponentInParent<IDamageable>();
-            if (target == null)
+            if (!TryGetDamageableTarget(collider, out IDamageable target))
             {
-                if (collider.isTrigger)
+                if (collider.isTrigger || target != null)
                     continue;
 
                 end = hit.point;
                 break;
             }
 
-            if (target.IsDead || (target is ActorHealth health && !health.AcceptsDamageFrom(OwnerStats)) || !_targets.Add(target))
+            if (!_targets.Add(target))
                 continue;
 
             if (DamageCalculator.DealCriticalDamage(target, damage, EDamageType.Magic, OwnerStats) > 0f)

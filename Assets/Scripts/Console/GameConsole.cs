@@ -390,7 +390,7 @@ public sealed class GameConsole : NetworkBehaviour
             instance.SetGoldDropMultiplier(director.GoldDropMultiplier);
         instance.SetMainTarget(crystal.transform);
         instance.SetTemporaryTarget(transform);
-        instance.GetComponent<NetworkObject>().Spawn();
+        instance.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         return $"Создан моб: {enemy.GetType().Name}.";
     }
 

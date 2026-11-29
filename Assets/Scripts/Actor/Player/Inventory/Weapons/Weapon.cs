@@ -20,6 +20,7 @@ public abstract class Weapon : Item
     public EAttackType PrimaryAttackType => _primaryAttackType;
     public EAttackType SecondaryAttackType => _secondaryAttackType;
     public bool RotationOnlyByZ => _rotationOnlyByZ;
+    public virtual bool IsCasting => false;
     public virtual float ChargeProgress => -1f;
 
     public bool IsAvailable { get; private set; } = true;
@@ -38,6 +39,17 @@ public abstract class Weapon : Item
     {
         ModifyTargetLimit?.Invoke(ref count);
         return Mathf.Max(1, count);
+    }
+
+    protected virtual bool TryGetDamageableTarget(Collider2D collider, out IDamageable target)
+    {
+        target = collider.GetComponentInParent<IDamageable>();
+        if (target == null || target.IsDead
+            || (DamageCalculator.GetTargetMask(OwnerStats, _targetMask) & (1 << collider.gameObject.layer)) == 0)
+            return false;
+
+        return !(target is ActorHealth health)
+            || ((OwnerStats == null || health != OwnerStats.GetComponent<ActorHealth>()) && health.AcceptsDamageFrom(OwnerStats));
     }
 
     public virtual void SetAvailable(bool available)
@@ -189,10 +201,11 @@ public abstract class Weapon : Item
             _animator.SetFloat("AttackSpeed", Mathf.Max(0f, value));
     }
 
-    protected virtual void OnDestroy()
+    protected override void OnDestroy()
     {
         if (_animationSpeedStat != null)
             _animationSpeedStat.ValueChanged -= UpdateAnimationSpeed;
+        base.OnDestroy();
     }
 
     public abstract bool BeginPrimaryUse();

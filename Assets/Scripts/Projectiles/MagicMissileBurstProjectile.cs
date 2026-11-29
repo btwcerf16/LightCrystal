@@ -10,16 +10,14 @@ public sealed class MagicMissileBurstProjectile : Projectile
 
     public void SetSource(Weapon source) => _source = source;
 
-    protected override bool CanHit(Collider2D collider)
-    {
-        return base.CanHit(collider) && ((collider.GetComponentInParent<Enemy>() != null || collider.GetComponentInParent<EnchantRune>() != null) || (!collider.isTrigger && collider.GetComponentInParent<IDamageable>() == null));
-    }
+    protected override bool CanHit(Collider2D collider) => CanHit(collider, enemiesAndBreakablesOnly: true);
 
     public override void OnHit(Collider2D collider)
     {
         if (!IsFlying || !CanHit(collider))
             return;
-        collider.GetComponentInParent<EnchantRune>()?.TakeDamage(Data.Damage, Data.DamageType, Data.Attacker);
+        if (collider.GetComponentInParent<IDamageable>() is { } target && !(target is ActorHealth))
+            target.TakeDamage(Data.Damage, Data.DamageType, Data.Attacker);
         Burst();
     }
 
@@ -41,7 +39,7 @@ public sealed class MagicMissileBurstProjectile : Projectile
                 Direction = Quaternion.Euler(0f, 0f, i * 45f) * Vector2.right,
                 Speed = _missileSpeed, LifeTime = _missileRange / _missileSpeed, LayerMask = Data.LayerMask
             });
-            missile.GetComponent<NetworkObject>().Spawn();
+            missile.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         }
         Finish();
     }

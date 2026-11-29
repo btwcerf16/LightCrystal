@@ -24,6 +24,6 @@ public sealed class StudentOrbSpell : Spell
             LifeTime = config.Range / config.Speed,
             LayerMask = config.TargetMask
         });
-        orb.GetComponent<NetworkObject>().Spawn();
+        orb.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 }

@@ -93,6 +93,7 @@ public sealed class LightningRodWeapon : MagicWeapon
         _castEndsAt = Time.time + _castDuration;
         _storm = storm;
         _isAttacking = true;
+        SetCasting(true);
     }
 
     public override void EndSecondaryUse()
@@ -114,6 +115,7 @@ public sealed class LightningRodWeapon : MagicWeapon
             return;
 
         _isAttacking = false;
+        SetCasting(false);
         if (_storm)
             StrikeStorm();
         else if (CheckSanity(_primarySanityCost, spend: true))
@@ -129,9 +131,8 @@ public sealed class LightningRodWeapon : MagicWeapon
 
     private ActorHealth GetEnemy(Collider2D collider)
     {
-        ActorHealth target = collider.GetComponentInParent<ActorHealth>();
-        return target != null && !target.IsDead && target.TryGetComponent<Enemy>(out _)
-            && target.AcceptsDamageFrom(OwnerStats) ? target : null;
+        return TryGetDamageableTarget(collider, out IDamageable target)
+            && target is ActorHealth health && health.TryGetComponent<Enemy>(out _) ? health : null;
     }
 
     private void FireChain()
@@ -148,10 +149,16 @@ public sealed class LightningRodWeapon : MagicWeapon
         foreach (RaycastHit2D hit in _hits)
         {
             Collider2D collider = hit.collider;
-            if (collider == null || collider.GetComponentInParent<ActorStats>() == OwnerStats)
+            if (collider == null)
                 continue;
-            target = GetEnemy(collider);
-            if (target == null && collider.isTrigger)
+            bool canDamage = TryGetDamageableTarget(collider, out IDamageable damageable);
+            if (ReferenceEquals(damageable, owner))
+                continue;
+            if (canDamage && damageable is ActorHealth health && health.TryGetComponent<Enemy>(out _))
+                target = health;
+            else if (canDamage && damageable is not ActorHealth)
+                HitTarget(damageable, _damage, hit.point);
+            else if (collider.isTrigger)
                 continue;
             end = hit.point;
             break;
@@ -171,7 +178,7 @@ public sealed class LightningRodWeapon : MagicWeapon
             }
             _struck.Add(target);
             Vector2 center = target.transform.position;
-            HitEnemy(target, _damage);
+            HitTarget(target, _damage, center);
             if (remaining == 0)
                 break;
             target = FindBounce(center, owner, filter);
@@ -228,9 +235,16 @@ public sealed class LightningRodWeapon : MagicWeapon
         {
             if (collider == null)
                 continue;
-            ActorHealth target = GetEnemy(collider);
-            if (target != null && _struck.Add(target) && HitEnemy(target, _stormDamage))
-                hitCount++;
+            if (!TryGetDamageableTarget(collider, out IDamageable target))
+                continue;
+            if (target is ActorHealth health)
+            {
+                if (health.TryGetComponent<Enemy>(out _) && _struck.Add(health)
+                    && HitTarget(health, _stormDamage, health.transform.position))
+                    hitCount++;
+            }
+            else
+                HitTarget(target, _stormDamage, collider.ClosestPoint(center));
         }
         owner.Heal(hitCount * _healPerEnemy);
         var ring = new Vector2[33];
@@ -258,9 +272,8 @@ public sealed class LightningRodWeapon : MagicWeapon
         owner.TakeDamage(damage, EDamageType.Magic, OwnerStats);
     }
 
-    private bool HitEnemy(ActorHealth target, float damage)
+    private bool HitTarget(IDamageable target, float damage, Vector2 point)
     {
-        Vector2 point = target.transform.position;
         if (DamageCalculator.DealCriticalDamage(target, damage, EDamageType.Magic, OwnerStats) <= 0f)
             return false;
         NotifyHit(target, EAttackType.Magic, point);

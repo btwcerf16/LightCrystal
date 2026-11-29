@@ -60,7 +60,7 @@ public sealed class NetworkWaveDirector : MonoBehaviour
     private void SpawnEnemy(Enemy enemy)
     {
         if (_networkManager.IsServer)
-            enemy.GetComponent<NetworkObject>().Spawn();
+            enemy.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 
     private void SpawnSummonZone()
@@ -76,7 +76,7 @@ public sealed class NetworkWaveDirector : MonoBehaviour
             _summonZone = Instantiate(_summonZonePrefab, position, Quaternion.identity);
             _summonZone.SetWaveEvent();
             _summonZone.EventSummoned += OnEventSummoned;
-            _summonZone.NetworkObject.Spawn();
+            _summonZone.NetworkObject.Spawn(destroyWithScene: true);
             return;
         }
         Debug.LogError("No summon zone position found inside the map", this);

@@ -7,7 +7,6 @@ public static class HudStyle
     private static Font _pixelFont;
     private static Sprite _silenceMask;
     private static Sprite _stunAnvil;
-    private static Sprite _castSprite;
     public static Font PixelFont => _pixelFont ??= Resources.Load<Font>("Tiny5-Regular");
 
     public static readonly Color Surface = new Color32(22, 24, 25, 255);
@@ -16,16 +15,22 @@ public static class HudStyle
     public static readonly Color Text = new Color32(239, 233, 222, 255);
     public static readonly Color Muted = new Color32(165, 166, 158, 255);
 
-    public static Image CreateCastFill(RectTransform rect)
+    public static Image CreateCastFill(Image icon)
     {
-        Image fill = rect.gameObject.AddComponent<Image>();
-        fill.sprite = _castSprite ??= Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f));
-        fill.color = new Color(1f, 0.77f, 0.3f, 0.55f);
+        Image fill = new GameObject("Casting", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        RectTransform rect = fill.rectTransform;
+        rect.SetParent(icon.rectTransform, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        fill.sprite = icon.sprite;
+        fill.preserveAspect = icon.preserveAspect;
+        fill.enabled = icon.enabled;
+        fill.color = new Color(1f, 0.77f, 0.3f, 0.45f);
         fill.raycastTarget = false;
         fill.type = Image.Type.Filled;
-        fill.fillMethod = Image.FillMethod.Radial360;
-        fill.fillOrigin = (int)Image.Origin360.Top;
-        fill.fillClockwise = true;
+        fill.fillMethod = Image.FillMethod.Vertical;
+        fill.fillOrigin = (int)Image.OriginVertical.Bottom;
         fill.fillAmount = 0f;
         rect.gameObject.SetActive(false);
         return fill;

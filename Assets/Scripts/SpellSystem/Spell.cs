@@ -21,6 +21,7 @@ public abstract class Spell : MonoBehaviour
     public int AvailableCharges { get; private set; }
     private bool _isCasting;
     private float _castRemaining;
+    internal bool IsCasting => _isCasting;
     public float CastProgress => _isCasting ? Mathf.Clamp01(1f - _castRemaining / SpellData.CastTime) : -1f;
     public float CastTime => SpellData.CastTime / _ownerStats.CastSpeed.Value;
     public virtual float SanityCost => GetReducedSanityCost(SpellData.SanityCost);

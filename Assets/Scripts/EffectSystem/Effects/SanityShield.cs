@@ -14,15 +14,12 @@ public sealed class SanityShield : Effect
         _sanity = owner.GetComponent<ActorSanity>();
         _handler = owner.GetComponent<EffectHandler>();
         _health = owner.GetComponent<ActorHealth>();
-        _active = _sanity != null && _health != null;
+        _active = _sanity != null && _health != null && _health.TryRegisterShield(AbsorbDamage);
         if (_active)
-        {
-            _health.Shield = this;
             _sanity.SanityDepleted += Break;
-        }
     }
 
-    public float AbsorbDamage(float damage)
+    private float AbsorbDamage(float damage)
     {
         if (!_active || damage <= 0f)
             return damage;
@@ -55,8 +52,8 @@ public sealed class SanityShield : Effect
     public override void EffectEnd(ActorStats owner)
     {
         _active = false;
-        if (_health != null && _health.Shield == this)
-            _health.Shield = null;
+        if (_health != null)
+            _health.UnregisterShield(AbsorbDamage);
         if (_sanity != null)
             _sanity.SanityDepleted -= Break;
     }

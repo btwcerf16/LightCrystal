@@ -98,6 +98,7 @@ MonoBehaviour:
   _stun: {fileID: 11400000, guid: 6ed531e5fdd340947afce7de8226555c, type: 2}
   _waveDamage: 22
   _sanityCost: 25
+  _waveChargeTime: 0.37
   _waveSpeed: 16
   _waveRange: 7
   _attackRadius: 0.45

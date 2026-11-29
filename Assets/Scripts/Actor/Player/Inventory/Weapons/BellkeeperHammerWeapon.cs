@@ -9,7 +9,6 @@ public sealed class BellkeeperHammerWeapon : Weapon
     [SerializeField, Min(0f)] private float _sanityCost = 15f;
     [SerializeField, Min(0.01f)] private float _attackRadius = 0.55f;
     private ActorSanity _sanity;
-    private EffectHandler _effects;
     private bool _isSlam;
     private bool _impactPlayed;
     private readonly HashSet<IDamageable> _hitTargets = new();
@@ -28,7 +27,6 @@ public sealed class BellkeeperHammerWeapon : Weapon
     {
         base.Equip();
         _sanity = GetComponentInParent<ActorSanity>();
-        _effects = GetComponentInParent<EffectHandler>();
         if (!_bonusApplied && OwnerStats != null && OwnerNetworkObject != null && OwnerNetworkObject.IsSpawned && OwnerNetworkObject.NetworkManager.IsServer)
         {
             OwnerStats.PhysicalDamage.AddModifier(new StatModifier(_damage, StatModifierType.Flat, this));
@@ -76,7 +74,7 @@ public sealed class BellkeeperHammerWeapon : Weapon
         }
         if (CooldownRemaining > 0f)
             return false;
-        string error = _effects != null && _effects.IsSilenced ? "Вы под действием безмолвия"
+        string error = SecondaryAttackType == EAttackType.Magic && IsOwnerSilenced ? "Вы под действием безмолвия"
             : _sanity == null || _sanity.CurrentSanity < _sanityCost ? "Недостаточно рассудка" : null;
         if (error != null)
         {
@@ -112,17 +110,14 @@ public sealed class BellkeeperHammerWeapon : Weapon
         {
             if (_hitTargets.Count >= targetLimit)
                 break;
-            if (hit.transform.root == OwnerNetworkObject.transform.root)
-                continue;
-            IDamageable target = hit.GetComponentInParent<IDamageable>();
-            if (target == null || _hitTargets.Contains(target))
+            if (!TryGetDamageableTarget(hit, out IDamageable target) || _hitTargets.Contains(target))
                 continue;
             if (DamageCalculator.DealCriticalDamage(target, CurrentDamage, EDamageType.Physical, OwnerStats, isMelee: true) <= 0f)
                 continue;
             _hitTargets.Add(target);
             PlayImpact();
-            if (_isSlam && !target.IsDead)
-                hit.GetComponentInParent<EffectHandler>()?.AddEffect(_stun);
+            if (_isSlam && target is ActorHealth health && !health.IsDead)
+                health.GetComponent<EffectHandler>()?.AddEffect(_stun);
             NotifyMeleeHit(target, hit.ClosestPoint(_attackPoint.position));
         }
     }

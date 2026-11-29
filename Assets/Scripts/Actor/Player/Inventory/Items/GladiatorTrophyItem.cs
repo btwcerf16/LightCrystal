@@ -51,5 +51,9 @@ public sealed class GladiatorTrophyItem : Item
 
     public override void Use() { }
 
-    private void OnDestroy() => Drop();
+    protected override void OnDestroy()
+    {
+        Drop();
+        base.OnDestroy();
+    }
 }

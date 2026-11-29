@@ -1,3 +1,4 @@
+using System;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -30,6 +31,7 @@ public abstract class Item : MonoBehaviour, ITooltipSource
     public EItemRarity Rarity => _rarity;
     public int Price => _price;
     public ulong Uid { get; private set; }
+    internal event Action<Item> Destroyed;
     public virtual float BaseCooldown => _cooldown;
     protected float GetReducedCooldown(float duration)
     {
@@ -107,7 +109,9 @@ public abstract class Item : MonoBehaviour, ITooltipSource
     {
         _itemId = id;
     }
-    public void SetUid(ulong uid)
+    protected virtual void OnDestroy() => Destroyed?.Invoke(this);
+
+    internal void SetUid(ulong uid)
     {
         Uid = uid;
     }

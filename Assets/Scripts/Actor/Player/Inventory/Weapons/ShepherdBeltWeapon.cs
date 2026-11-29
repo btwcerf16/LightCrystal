@@ -73,7 +73,7 @@ public sealed class ShepherdBeltWeapon : Weapon
             BeginThrow();
             return true;
         }
-        if (OwnerStats.GetComponent<EffectHandler>().IsSilenced)
+        if (SecondaryAttackType == EAttackType.Magic && IsOwnerSilenced)
         {
             OwnerStats.GetComponent<NetworkPlayerWallet>().ShowHint("Вы под действием безмолвия");
             return false;
@@ -105,8 +105,7 @@ public sealed class ShepherdBeltWeapon : Weapon
         {
             if (_meleeHitTargets.Count >= TargetLimit)
                 break;
-            IDamageable hitTarget = targetCollider.GetComponentInParent<IDamageable>();
-            if (hitTarget == null || hitTarget.IsDead || _meleeHitTargets.Contains(hitTarget))
+            if (!TryGetDamageableTarget(targetCollider, out IDamageable hitTarget) || _meleeHitTargets.Contains(hitTarget))
                 continue;
             if (DamageCalculator.DealCriticalDamage(hitTarget, _damage, EDamageType.Physical, OwnerStats, isMelee: true) <= 0f)
                 continue;
@@ -134,7 +133,7 @@ public sealed class ShepherdBeltWeapon : Weapon
                 Direction = Quaternion.Euler(0f, 0f, spreadAngle) * throwDirection,
                 Speed = _projectileSpeed, LifeTime = _projectileRange / _projectileSpeed, LayerMask = _targetMask
             });
-            thrownProjectile.GetComponent<NetworkObject>().Spawn();
+            thrownProjectile.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         }
         if (_throwHealthCost > 0f)
             OwnerStats.GetComponent<ActorHealth>().TakeDamage(_throwHealthCost, EDamageType.Pure);

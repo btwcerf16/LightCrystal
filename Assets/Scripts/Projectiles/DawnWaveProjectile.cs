@@ -18,12 +18,8 @@ public sealed class DawnWaveProjectile : Projectile
 
     protected override bool CanHit(Collider2D collider)
     {
-        if (!base.CanHit(collider))
-            return false;
-        IDamageable target = collider.GetComponentInParent<IDamageable>();
-        if (target == null)
-            return !collider.isTrigger;
-        return (collider.GetComponentInParent<Enemy>() != null || collider.GetComponentInParent<EnchantRune>() != null) && !target.IsDead && !_hitTargets.Contains(target);
+        return CanHit(collider, enemiesAndBreakablesOnly: true)
+            && !_hitTargets.Contains(collider.GetComponentInParent<IDamageable>());
     }
 
     public override void OnHit(Collider2D collider)
@@ -39,8 +35,8 @@ public sealed class DawnWaveProjectile : Projectile
         _hitTargets.Add(target);
         if (DamageCalculator.DealCriticalDamage(target, Data.Damage, Data.DamageType, Data.Attacker) > 0f)
         {
-            if (!target.IsDead)
-                collider.GetComponentInParent<EffectHandler>()?.AddEffect(_stun);
+            if (target is ActorHealth health && !health.IsDead)
+                health.GetComponent<EffectHandler>()?.AddEffect(_stun);
             if (_source != null)
                 _source.NotifyHit(target, EAttackType.Magic);
         }

@@ -25,6 +25,6 @@ public sealed class SilverBowWeapon : Bow
             Direction = _hand.AimDirection, Speed = _arrowSpeed, LifeTime = _arrowRange / _arrowSpeed,
             LayerMask = _targetMask, IsArrow = true
         });
-        arrow.GetComponent<NetworkObject>().Spawn();
+        arrow.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 }

@@ -92,33 +92,42 @@ public class NetworkPlayerInventory: NetworkBehaviour
         if (IsServer || _inventory == null || _slots.Count == 0)
             return;
 
+        if (change.Type == NetworkListEvent<NetworkInventorySlot>.EventType.Value
+            && change.Value.Uid != 0 && change.Value.Uid == change.PreviousValue.Uid)
+        {
+            ApplySlot(change.Value);
+            return;
+        }
+
         for (int i = _slots.Count; i < _inventory.Size; i++)
             _inventory.SetItem(i, 0);
 
         _inventory.SetSize(_slots.Count);
         for (int i = 0; i < _slots.Count; i++)
+            ApplySlot(_slots[i]);
+    }
+
+    private void ApplySlot(NetworkInventorySlot slot)
+    {
+        if (!slot.IsConquered)
         {
-            NetworkInventorySlot slot = _slots[i];
-            if (!slot.IsConquered)
-            {
-                _inventory.SetItem(slot.SlotIndex, 0);
-                continue;
-            }
+            _inventory.SetItem(slot.SlotIndex, 0);
+            return;
+        }
 
-            if (slot.Uid == 0)
-            {
-                Debug.LogError("Received an inventory item without a UID.", this);
-                continue;
-            }
+        if (slot.Uid == 0)
+        {
+            Debug.LogError("Received an inventory item without a UID.", this);
+            return;
+        }
 
-            Item item = _itemFactory.GetOrCreateItem(slot.ItemId, slot.Uid, transform);
-            if (item != null)
-            {
-                if (!_itemFactory.ApplyItemState(item, slot.Rarity, slot.Enchants))
-                    continue;
-                item.SetCooldown(slot.CooldownDuration, slot.CooldownEndsAt);
-                _inventory.SetItem(slot.SlotIndex, slot.Uid);
-            }
+        Item item = _itemFactory.GetOrCreateItem(slot.ItemId, slot.Uid, transform);
+        if (item != null)
+        {
+            if (!_itemFactory.ApplyItemState(item, slot.Rarity, slot.Enchants))
+                return;
+            item.SetCooldown(slot.CooldownDuration, slot.CooldownEndsAt);
+            _inventory.SetItem(slot.SlotIndex, slot.Uid);
         }
     }
 
@@ -130,33 +139,12 @@ public class NetworkPlayerInventory: NetworkBehaviour
             _slots.Add(new NetworkInventorySlot { SlotIndex = _slots.Count });
         for (int i = 0; i < _inventory.Size; i++)
         {
-
-            var slot = _slots[i];
-            var item = _inventory.GetItem(i);
-            bool isOccupied = item != null;
-            int itemId = isOccupied ? item.ItemId : 0;
-            ulong uid = isOccupied ? item.Uid : 0;
-            EItemRarity rarity = isOccupied ? item.Rarity : EItemRarity.Common;
-            EnchantState enchants = item != null && item.TryGetComponent(out WeaponEnchants weaponEnchants) ? weaponEnchants.GetEnchantState() : default;
-            float cooldownDuration = isOccupied ? item.CooldownDuration : 0f;
-            double cooldownEndsAt = isOccupied ? item.CooldownEndsAt : 0d;
-
-            if (slot.IsConquered != isOccupied || slot.ItemId != itemId || slot.Uid != uid
-                || slot.Rarity != rarity || !slot.Enchants.Equals(enchants)
-                || slot.CooldownDuration != cooldownDuration || slot.CooldownEndsAt != cooldownEndsAt)
-            {
-                slot.IsConquered = isOccupied;
-                slot.ItemId = itemId;
-                slot.Uid = uid;
-                slot.Rarity = rarity;
-                slot.Enchants = enchants;
-                slot.CooldownDuration = cooldownDuration;
-                slot.CooldownEndsAt = cooldownEndsAt;
+            NetworkInventorySlot slot = NetworkInventorySlot.FromItem(i, _inventory.GetItem(i));
+            if (!_slots[i].Equals(slot))
                 _slots[i] = slot;
-            }
-
         }
     }
+
     private void OnSlotChangeRequested(int previousIndex, int newIndex)
     {
         if (_effects != null && _effects.IsStunned)

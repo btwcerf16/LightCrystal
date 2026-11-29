@@ -22,6 +22,6 @@ public sealed class FirePillarSpell : Spell
             TriggerDelay = config.TriggerDelay,
             Radius = config.Radius
         });
-        pillar.GetComponent<NetworkObject>().Spawn();
+        pillar.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 }

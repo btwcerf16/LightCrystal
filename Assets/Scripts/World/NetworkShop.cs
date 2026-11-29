@@ -67,6 +67,9 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
         _expiresAt = 0;
         if (_worldItems.Count > 0)
             Finished?.Invoke(_wasUsed);
+        foreach (WorldItem item in _worldItems)
+            if (item != null && item.IsSpawned && item.IsForSale)
+                item.NetworkObject.Despawn();
         NetworkObject.Despawn();
     }
 
@@ -84,8 +87,6 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
             if (item == null)
                 continue;
             item.Purchased -= MarkUsed;
-            if (!NetworkManager.ShutdownInProgress && item.IsSpawned && item.IsForSale)
-                item.NetworkObject.Despawn();
         }
     }
 
@@ -95,7 +96,7 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
         foreach (WorldItem worldItem in _worldItems)
         {
             worldItem.Purchased += MarkUsed;
-            worldItem.NetworkObject.Spawn();
+            worldItem.NetworkObject.Spawn(destroyWithScene: true);
         }
     }
 

@@ -1,7 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public sealed class MagicMissleBookWeapon : Weapon
+public sealed class MagicMissleBookWeapon : MagicWeapon
 {
     [SerializeField] private SpriteRenderer _renderer;
     [SerializeField] private MagicMissleProjectile _missilePrefab;
@@ -13,9 +13,7 @@ public sealed class MagicMissleBookWeapon : Weapon
     [SerializeField, Min(0.1f)] private float _missileRange = 12f;
     [SerializeField, Min(0.1f)] private float _burstSpeed = 4f;
     [SerializeField, Min(0.1f)] private float _burstRange = 8f;
-    private ActorSanity _sanity;
     private bool _secondary;
-    private bool _released;
     private bool IsCastBlocked => IsOwnerStunned || IsOwnerSilenced;
 
     public override float GetRange(ActorStats owner) => owner != null ? owner.GetProjectileRange(_missileRange) : Mathf.Max(0f, _missileRange);
@@ -33,7 +31,6 @@ public sealed class MagicMissleBookWeapon : Weapon
     public override void Equip()
     {
         base.Equip();
-        _sanity = GetComponentInParent<ActorSanity>();
         _renderer.enabled = true;
         Projectile.TargetHit -= OnProjectileHit;
         if (IsServer)
@@ -42,7 +39,6 @@ public sealed class MagicMissleBookWeapon : Weapon
 
     public override void Drop()
     {
-        CancelUse();
         Projectile.TargetHit -= OnProjectileHit;
         base.Drop();
         _renderer.enabled = false;
@@ -67,8 +63,7 @@ public sealed class MagicMissleBookWeapon : Weapon
         }
         if (CooldownRemaining > 0f)
             return false;
-        EffectHandler effects = OwnerStats.GetComponent<EffectHandler>();
-        string error = effects.IsSilenced ? "Вы под действием безмолвия"
+        string error = IsOwnerSilenced ? "Вы под действием безмолвия"
             : _sanity.CurrentSanity < _sanityCost ? "Недостаточно рассудка" : null;
         if (error != null)
         {
@@ -89,22 +84,25 @@ public sealed class MagicMissleBookWeapon : Weapon
     {
         SetAttackType(secondary ? SecondaryAttackType : PrimaryAttackType);
         _secondary = secondary;
-        _released = false;
         _isAttacking = true;
+        SetCasting(true);
         _animator.SetTrigger("Shake");
     }
 
     private void Update()
     {
-        if (_isAttacking && !_released && IsCastBlocked)
+        if (IsCasting && IsCastBlocked)
             CancelUse();
     }
 
     public void ReleaseMissiles()
     {
-        if (!IsServer || !IsEquipped || IsCastBlocked || !_isAttacking || _released)
+        if (!IsCasting || !IsEquipped || IsCastBlocked)
             return;
-        _released = true;
+
+        SetCasting(false);
+        if (!IsServer)
+            return;
         NetworkObjectPool pool = OwnerStats.GetComponent<NetworkObject>().NetworkManager.GetComponent<NetworkObjectPool>();
         Vector2 direction = _hand.AimDirection;
         ProjectileData data = new ProjectileData
@@ -119,7 +117,7 @@ public sealed class MagicMissleBookWeapon : Weapon
             data.Speed = _burstSpeed;
             data.LifeTime = _burstRange / _burstSpeed;
             burst.Launch(data);
-            burst.GetComponent<NetworkObject>().Spawn();
+            burst.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
             return;
         }
         for (int i = 0; i < _magicMisslesCount; i++)
@@ -129,7 +127,7 @@ public sealed class MagicMissleBookWeapon : Weapon
             MagicMissleProjectile missile = pool.GetObject(_missilePrefab, _attackPoint.position, Quaternion.identity);
             missile.SetSource(this);
             missile.Launch(data);
-            missile.GetComponent<NetworkObject>().Spawn();
+            missile.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         }
     }
 
@@ -139,14 +137,15 @@ public sealed class MagicMissleBookWeapon : Weapon
             NotifyHit(target, EAttackType.Magic);
     }
 
-    public void FinishAttack() => _isAttacking = false;
-    public override void EndPrimaryUse() { }
-    public override void EndSecondaryUse() { }
-    public override void CancelUse()
+    public void FinishAttack()
     {
         _isAttacking = false;
+        SetCasting(false);
+    }
+    public override void CancelUse()
+    {
         _animator.ResetTrigger("Shake");
-        _animator.Play("Idle", 0, 0f);
+        base.CancelUse();
     }
 
     protected override void OnDestroy()

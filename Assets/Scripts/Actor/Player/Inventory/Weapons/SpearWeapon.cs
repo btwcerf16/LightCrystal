@@ -129,10 +129,7 @@ public sealed class SpearWeapon : Weapon
         {
             if (_hitTargets.Count >= TargetLimit)
                 break;
-            if (hit.transform.root == OwnerNetworkObject.transform.root)
-                continue;
-            IDamageable target = hit.GetComponentInParent<IDamageable>();
-            if (target == null || _hitTargets.Contains(target))
+            if (!TryGetDamageableTarget(hit, out IDamageable target) || _hitTargets.Contains(target))
                 continue;
             if (DamageCalculator.DealCriticalDamage(target, CurrentDamage, EDamageType.Physical, OwnerStats, isMelee: true) > 0f)
             {
@@ -163,6 +160,6 @@ public sealed class SpearWeapon : Weapon
             Speed = _throwSpeed, LifeTime = _throwRange / _throwSpeed, LayerMask = _targetMask
         });
         SetAvailable(false);
-        projectile.GetComponent<NetworkObject>().Spawn();
+        projectile.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 }

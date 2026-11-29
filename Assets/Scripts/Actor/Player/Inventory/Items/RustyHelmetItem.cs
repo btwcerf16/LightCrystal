@@ -45,8 +45,9 @@ public sealed class RustyHelmetItem : Item
     protected override bool CanUse() => false;
     public override void Use() { }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         Drop();
+        base.OnDestroy();
     }
 }

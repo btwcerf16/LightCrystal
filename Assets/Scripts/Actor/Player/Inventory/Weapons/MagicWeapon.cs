@@ -9,7 +9,13 @@ public abstract class MagicWeapon : Weapon
     [SerializeField, Min(0f)] protected float _primarySanityCost;
 
     private EffectHandler _effects;
-    private ActorSanity _sanity;
+    protected ActorSanity _sanity;
+
+    private bool _isCasting;
+
+    public override bool IsCasting => _isCasting;
+
+    protected virtual void SetCasting(bool isCasting) => _isCasting = isCasting;
 
     protected bool CanAttack => IsServer && IsEquipped && IsAvailable && _hand != null
         && !IsOwnerStunned && (_effects == null || (!_effects.IsDowned && !_effects.IsSilenced));
@@ -30,7 +36,8 @@ public abstract class MagicWeapon : Weapon
         if (!IsServer)
             return;
 
-        OwnerStats.MaxSanity.AddModifier(new StatModifier(_sanityBonus, StatModifierType.AdditivePercent, this));
+        if (_sanityBonus != 0f)
+            OwnerStats.MaxSanity.AddModifier(new StatModifier(_sanityBonus, StatModifierType.AdditivePercent, this));
         if (_castSpeedBonus != 0f)
             OwnerStats.CastSpeed.AddModifier(new StatModifier(_castSpeedBonus, StatModifierType.AdditivePercent, this));
     }
@@ -59,7 +66,7 @@ public abstract class MagicWeapon : Weapon
 
     private void OnStatusChanged()
     {
-        if (_effects.IsStunned || _effects.IsDowned || _effects.IsSilenced)
+        if (_effects.IsStunned || ((IsCasting || !_isAttacking) && (_effects.IsDowned || _effects.IsSilenced)))
             CancelUse();
     }
 
@@ -73,6 +80,7 @@ public abstract class MagicWeapon : Weapon
     public override void CancelUse()
     {
         _isAttacking = false;
+        SetCasting(false);
         if (_animator != null && _animator.isActiveAndEnabled)
             _animator.Play("Idle", 0, 0f);
     }

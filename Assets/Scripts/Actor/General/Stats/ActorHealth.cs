@@ -23,9 +23,24 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
     public float MaxHealth => _stats.MaxHealth.Value;
     public bool IsDead { get; private set; }
     public float ReviveProgress { get; internal set; }
-    public SanityShield Shield { get; internal set; }
+    private Func<float, float> _absorbDamage;
     internal Action AbsorbNextHit { get; set; }
     private event Func<Action> PrepareLethalHitRecovery;
+
+    internal bool TryRegisterShield(Func<float, float> absorbDamage)
+    {
+        if (absorbDamage == null || _absorbDamage != null)
+            return false;
+
+        _absorbDamage = absorbDamage;
+        return true;
+    }
+
+    internal void UnregisterShield(Func<float, float> absorbDamage)
+    {
+        if (_absorbDamage == absorbDamage)
+            _absorbDamage = null;
+    }
 
     internal bool TryRegisterLethalHitRecovery(Func<Action> handler)
     {
@@ -84,8 +99,7 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
         }
 
         float incomingDamage = amount;
-        if (Shield != null)
-            amount = Shield.AbsorbDamage(amount);
+        amount = _absorbDamage?.Invoke(amount) ?? amount;
         float absorbedDamage = incomingDamage - amount;
         float previousHealth = CurrentHealth;
         Action recover = amount > 0f && amount >= previousHealth ? PrepareLethalHitRecovery?.Invoke() : null;

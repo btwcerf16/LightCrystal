@@ -10,10 +10,7 @@ public sealed class GlassShardProjectile : Projectile
     [SerializeField, Min(0.01f)] private float _trapTriggerInterval = 0.5f;
     [SerializeField] private LayerMask _trapTargetMask;
 
-    protected override bool CanHit(Collider2D targetCollider)
-    {
-        return base.CanHit(targetCollider) && ((targetCollider.GetComponentInParent<Enemy>() != null || targetCollider.GetComponentInParent<EnchantRune>() != null) || (!targetCollider.isTrigger && targetCollider.GetComponentInParent<IDamageable>() == null));
-    }
+    protected override bool CanHit(Collider2D targetCollider) => CanHit(targetCollider, enemiesAndBreakablesOnly: true);
 
     public override void OnHit(Collider2D targetCollider)
     {
@@ -44,7 +41,7 @@ public sealed class GlassShardProjectile : Projectile
             Damage = _trapDamage, DamageType = Data.DamageType, TargetsLayerMask = _trapTargetMask,
             LifeTime = _trapLifeTime, TriggerInterval = _trapTriggerInterval, OperationsCount = 0
         });
-        glassTrap.GetComponent<NetworkObject>().Spawn();
+        glassTrap.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         Finish();
     }
 }

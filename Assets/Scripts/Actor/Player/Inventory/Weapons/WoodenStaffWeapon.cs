@@ -32,6 +32,7 @@ public sealed class WoodenStaffWeapon : MagicWeapon
                 return false;
 
             _isAttacking = true;
+            SetCasting(true);
             _windupAt = Time.time;
             _fireAt = _windupAt + _castTime / CastSpeed;
         }
@@ -58,6 +59,7 @@ public sealed class WoodenStaffWeapon : MagicWeapon
         }
 
         _isAttacking = false;
+        SetCasting(false);
         var pool = OwnerNetworkObject.NetworkManager.GetComponent<NetworkObjectPool>();
         var projectile = pool.GetObject(_projectilePrefab, _attackPoint.position, Quaternion.identity);
         projectile.Launch(new ProjectileData
@@ -66,7 +68,7 @@ public sealed class WoodenStaffWeapon : MagicWeapon
             Direction = _hand.AimDirection, Speed = _projectileSpeed, LifeTime = _range / _projectileSpeed,
             LayerMask = _targetMask
         });
-        projectile.GetComponent<NetworkObject>().Spawn();
+        projectile.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 
 }

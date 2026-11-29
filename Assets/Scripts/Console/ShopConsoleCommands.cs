@@ -17,7 +17,7 @@ public sealed class ShopConsoleCommands : MonoBehaviour
 
         NetworkShop shop = CreateShop();
         shop.ConfigureSpawn(capacity, isWaveEvent: false);
-        shop.NetworkObject.Spawn();
+        shop.NetworkObject.Spawn(destroyWithScene: true);
         return $"Создан магазин: {shop.GetComponent<Shop>().Category}, мощность {capacity}.";
     }
 
@@ -25,7 +25,7 @@ public sealed class ShopConsoleCommands : MonoBehaviour
     private string SpawnShopCategory(EShopCategory category)
     {
         NetworkShop shop = CreateShop();
-        shop.NetworkObject.Spawn();
+        shop.NetworkObject.Spawn(destroyWithScene: true);
         shop.Initialize(category);
         return $"Создан магазин: {category}.";
     }
@@ -43,7 +43,7 @@ public sealed class ShopConsoleCommands : MonoBehaviour
         float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
         Vector3 position = crystal.transform.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 12f;
         NetworkSummonZone zone = Instantiate(_zonePrefab, position, Quaternion.identity);
-        zone.NetworkObject.Spawn();
+        zone.NetworkObject.Spawn(destroyWithScene: true);
         return "Зона призыва появилась рядом с кристаллом.";
     }
 
@@ -60,7 +60,7 @@ public sealed class ShopConsoleCommands : MonoBehaviour
             throw new InvalidOperationException("Префаб чарователя не назначен.");
         NetworkEnchanter enchanter = Instantiate(_enchanterPrefab, transform.position + Vector3.right * 4f, Quaternion.identity);
         enchanter.ConfigureSpawn(capacity, isWaveEvent: false);
-        enchanter.NetworkObject.Spawn();
+        enchanter.NetworkObject.Spawn(destroyWithScene: true);
         return $"Чарователь появился: заполненность {capacity}%, уровень {enchanter.EventLevel}.";
     }
 
@@ -73,7 +73,7 @@ public sealed class ShopConsoleCommands : MonoBehaviour
         if (_enchantRunePrefab == null)
             throw new InvalidOperationException("Префаб рунического кристалла не назначен.");
         NetworkEnchanter rune = Instantiate(_enchantRunePrefab, transform.position + Vector3.right * 2f, Quaternion.identity);
-        rune.NetworkObject.Spawn();
+        rune.NetworkObject.Spawn(destroyWithScene: true);
         return "Рунический кристалл появился.";
     }
 

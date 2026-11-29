@@ -7,7 +7,8 @@ public abstract class Bow : Weapon
     [SerializeField] private Transform _upperString;
     [SerializeField] private Transform _lowerString;
     [SerializeField] private SpriteRenderer _nockedArrow;
-    [SerializeField] private Vector2 _stringEnd = new Vector2(1.5f, 13f) / 32f;
+    [SerializeField] private Transform _upperStringAnchor;
+    [SerializeField] private Transform _lowerStringAnchor;
     [SerializeField, Min(0f)] private float _stringPullDistance = 9f / 32f;
 
     private float _drawProgress;
@@ -97,9 +98,11 @@ public abstract class Bow : Weapon
 
     protected virtual void UpdateDrawVisual(float charge)
     {
-        Vector2 stringCenter = new Vector2(_stringEnd.x - Mathf.Clamp01(charge) * _stringPullDistance, 0f);
-        StretchString(_upperString, _stringEnd, stringCenter);
-        StretchString(_lowerString, new Vector2(_stringEnd.x, -_stringEnd.y), stringCenter);
+        Vector2 upperEnd = _bowVisual.InverseTransformPoint(_upperStringAnchor.position);
+        Vector2 lowerEnd = _bowVisual.InverseTransformPoint(_lowerStringAnchor.position);
+        Vector2 stringCenter = (upperEnd + lowerEnd) * 0.5f - Vector2.right * (Mathf.Clamp01(charge) * _stringPullDistance);
+        StretchString(_upperString, upperEnd, stringCenter);
+        StretchString(_lowerString, lowerEnd, stringCenter);
 
         _nockedArrow.enabled = charge >= 0f;
         float arrowHalfLength = _nockedArrow.sprite.bounds.extents.x * _nockedArrow.transform.localScale.x;

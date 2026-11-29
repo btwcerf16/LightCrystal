@@ -52,7 +52,7 @@ public sealed class ChurchBlacklistItem : Item
             data.Damage *= _extraProjectileDamage;
             fire.SetSource(this);
             fire.Launch(data);
-            fire.GetComponent<NetworkObject>().Spawn();
+            fire.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
         }
     }
 
@@ -102,5 +102,9 @@ public sealed class ChurchBlacklistItem : Item
         base.Drop();
     }
 
-    private void OnDestroy() => Projectile.Launched -= OnLaunch;
+    protected override void OnDestroy()
+    {
+        Projectile.Launched -= OnLaunch;
+        base.OnDestroy();
+    }
 }

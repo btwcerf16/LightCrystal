@@ -127,8 +127,7 @@ public sealed class SpellUI : NetworkBehaviour
             Image(cooldown, new Color(0f, 0f, 0f, 0.78f), false);
             Text timer = Label(cooldown, "Timer", "", Vector2.zero, cooldown.sizeDelta, 22);
             cooldown.gameObject.SetActive(false);
-            RectTransform casting = Rect("Casting", card, new Vector2(2f, -2f), new Vector2(width - 4f, width - 4f));
-            Image castFill = HudStyle.CreateCastFill(casting);
+            Image castFill = HudStyle.CreateCastFill(icon);
             bool passive = config != null && config.IsPassive;
             Text binding = HudStyle.Binding(card, "");
             binding.transform.parent.gameObject.SetActive(!passive);

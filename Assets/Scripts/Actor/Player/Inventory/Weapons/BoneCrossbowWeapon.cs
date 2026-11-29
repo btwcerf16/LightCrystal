@@ -27,6 +27,6 @@ public sealed class BoneCrossbowWeapon : Bow
             Direction = _hand.AimDirection, Speed = _boneSpeed, LifeTime = _boneRange / _boneSpeed,
             LayerMask = _targetMask
         });
-        bone.GetComponent<NetworkObject>().Spawn();
+        bone.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 }

@@ -103,9 +103,10 @@ public sealed class AncientQuiverItem : Item
         base.Drop();
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
         Projectile.Launched -= OnLaunch;
         Projectile.TargetHit -= OnHit;
+        base.OnDestroy();
     }
 }

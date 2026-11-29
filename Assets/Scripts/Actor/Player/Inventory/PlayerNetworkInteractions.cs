@@ -334,8 +334,11 @@ public class PlayerNetworkInteractions : NetworkBehaviour
         if(_lastInputType == EInputType.Secondary) 
         { 
             _lastInputType = EInputType.None; 
+            bool wasCasting = _lastUsedWeapon.IsCasting;
             _lastUsedWeapon.EndSecondaryUse();
-            PlayWeaponActionRpc(_lastUsedWeaponIndex, EInputType.SecondaryReleased);
+            EInputType action = wasCasting && !_lastUsedWeapon.IsAttacking
+                ? EInputType.None : EInputType.SecondaryReleased;
+            PlayWeaponActionRpc(_lastUsedWeaponIndex, action);
         }
     }
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

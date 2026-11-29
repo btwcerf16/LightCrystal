@@ -13,6 +13,24 @@ public struct NetworkInventorySlot : INetworkSerializable, IEquatable<NetworkInv
     public float CooldownDuration;
     public double CooldownEndsAt;
 
+    public static NetworkInventorySlot FromItem(int index, Item item)
+    {
+        if (item == null)
+            return new NetworkInventorySlot { SlotIndex = index, Rarity = EItemRarity.Common };
+
+        return new NetworkInventorySlot
+        {
+            SlotIndex = index,
+            IsConquered = true,
+            ItemId = item.ItemId,
+            Uid = item.Uid,
+            Rarity = item.Rarity,
+            Enchants = item.TryGetComponent(out WeaponEnchants enchants) ? enchants.GetEnchantState() : default,
+            CooldownDuration = item.CooldownDuration,
+            CooldownEndsAt = item.CooldownEndsAt
+        };
+    }
+
     public bool Equals(NetworkInventorySlot other)
     {
         return other.IsConquered == this.IsConquered && other.SlotIndex == this.SlotIndex && other.ItemId == this.ItemId && other.Uid == this.Uid

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
-public sealed class FirstDawnSwordWeapon : Weapon
+public sealed class FirstDawnSwordWeapon : MagicWeapon
 {
     [SerializeField] private SpriteRenderer _renderer;
     [SerializeField] private TrailRenderer _trail;
@@ -10,14 +10,14 @@ public sealed class FirstDawnSwordWeapon : Weapon
     [SerializeField] private EffectData _stun;
     [SerializeField] private float _waveDamage = 25f;
     [SerializeField] private float _sanityCost = 35f;
+    [SerializeField, Min(0.01f)] private float _waveChargeTime = 0.37f;
     [SerializeField] private float _waveSpeed = 16f;
     [SerializeField] private float _waveRange = 6f;
     [SerializeField] private float _attackRadius = 0.45f;
-    private ActorSanity _sanity;
-    private EffectHandler _effects;
     private bool _isWave;
+    private float _waveCharge;
+    public override float ChargeProgress => IsCasting ? _waveCharge : -1f;
     private bool IsCastBlocked => IsOwnerStunned || IsOwnerSilenced;
-    private bool _waveReleased;
     private readonly HashSet<IDamageable> _hitTargets = new();
 
     public override float GetRange(ActorStats owner) => owner != null ? owner.GetProjectileRange(_waveRange) : Mathf.Max(0f, _waveRange);
@@ -29,15 +29,13 @@ public sealed class FirstDawnSwordWeapon : Weapon
     public override string GetWeaponTooltip(bool detailed) => base.GetWeaponTooltip(detailed)
         + $"\n\nЛКМ — клинок: {FormatDamage(_damage, EDamageType.Physical, detailed, true)} физ. урона"
         + $"\nСкорость атаки: {FormatAttackSpeed(PrimaryAttackType, detailed)}\nЦелей ЛКМ: {SplashTargetLimit} · ПКМ: {TargetLimit}"
-        + $"\n\nПКМ — волна: {FormatDamage(_waveDamage, EDamageType.Magic, detailed)} маг. урона"
+        + $"\n\nПКМ — удерживайте до полного заряда и отпустите: {FormatDamage(_waveDamage, EDamageType.Magic, detailed)} маг. урона"
         + $"\nСкорость каста: {FormatAttackSpeed(SecondaryAttackType, detailed)}\n{FormatProjectile(_waveSpeed, _waveRange, detailed)}"
         + $"\nСтан: {_stun.EffectDuration:0.#} с\nРассудок: {_sanityCost:0.#}\nКулдаун: {FormatTooltipValue(BaseCooldown, AbilityCooldown, detailed)} с";
 
     public override void Equip()
     {
         base.Equip();
-        _sanity = GetComponentInParent<ActorSanity>();
-        _effects = GetComponentInParent<EffectHandler>();
         if (!_bonusApplied && OwnerStats != null && OwnerNetworkObject != null && OwnerNetworkObject.IsSpawned && OwnerNetworkObject.NetworkManager.IsServer)
         {
             OwnerStats.PhysicalDamage.AddModifier(new StatModifier(_damage, StatModifierType.Flat, this));
@@ -48,7 +46,6 @@ public sealed class FirstDawnSwordWeapon : Weapon
 
     public override void Drop()
     {
-        CancelUse();
         if (_bonusApplied && OwnerStats != null)
             OwnerStats.PhysicalDamage.RemoveModifiersFrom(this);
         _bonusApplied = false;
@@ -61,7 +58,8 @@ public sealed class FirstDawnSwordWeapon : Weapon
         SetAttackType(wave ? SecondaryAttackType : PrimaryAttackType);
         _isAttacking = true;
         _isWave = wave;
-        _waveReleased = false;
+        SetCasting(wave);
+        _waveCharge = 0f;
         _hitTargets.Clear();
         _animator.SetTrigger(wave ? "Wave" : "Swing");
     }
@@ -85,21 +83,45 @@ public sealed class FirstDawnSwordWeapon : Weapon
         }
         if (CooldownRemaining > 0f)
             return false;
-        string error = _effects != null && _effects.IsSilenced ? "Вы под действием безмолвия"
+        string error = IsOwnerSilenced ? "Вы под действием безмолвия"
             : _sanity == null || _sanity.CurrentSanity < _sanityCost ? "Недостаточно рассудка" : null;
         if (error != null)
         {
             OwnerNetworkObject.GetComponent<NetworkPlayerWallet>().ShowHint(error);
             return false;
         }
-        return TryUse();
+        BeginAttack(true);
+        return true;
+    }
+
+    public override void EndSecondaryUse()
+    {
+        if (!IsCasting)
+            return;
+
+        if (!IsServer)
+        {
+            ResumeWaveAnimation();
+            return;
+        }
+
+        if (_waveCharge < 1f || IsCastBlocked || !CheckSanity(_sanityCost, spend: false) || !TryUse())
+            CancelUse();
     }
 
     public override void Use()
     {
         _sanity.TrySpendSanity(_sanityCost);
-        BeginAttack(true);
+        ResumeWaveAnimation();
+        ReleaseWave();
         NotifyStateChanged();
+    }
+
+    private void ResumeWaveAnimation()
+    {
+        SetCasting(false);
+        _animator.speed = 1f;
+        _trail.emitting = true;
     }
 
     private bool CanStrike => _isAttacking && IsEquipped && !IsOwnerStunned
@@ -114,10 +136,7 @@ public sealed class FirstDawnSwordWeapon : Weapon
         {
             if (_hitTargets.Count >= targetLimit)
                 break;
-            if (hit.transform.root == OwnerNetworkObject.transform.root)
-                continue;
-            IDamageable target = hit.GetComponentInParent<IDamageable>();
-            if (target == null || _hitTargets.Contains(target))
+            if (!TryGetDamageableTarget(hit, out IDamageable target) || _hitTargets.Contains(target))
                 continue;
             if (DamageCalculator.DealCriticalDamage(target, CurrentDamage, EDamageType.Physical, OwnerStats, isMelee: true) <= 0f)
                 continue;
@@ -128,15 +147,29 @@ public sealed class FirstDawnSwordWeapon : Weapon
 
     private void Update()
     {
-        if (_isAttacking && _isWave && !_waveReleased && IsCastBlocked)
+        if (!IsCasting)
+            return;
+        if (IsCastBlocked)
+        {
             CancelUse();
+            return;
+        }
+
+        if (IsServer)
+            _waveCharge = Mathf.MoveTowards(_waveCharge, 1f, Time.deltaTime * CastSpeed / _waveChargeTime);
     }
 
-    public void ReleaseWave()
+    public void HoldWave()
     {
-        if (!CanStrike || !_isWave || _waveReleased || IsOwnerSilenced)
+        if (!IsCasting)
             return;
-        _waveReleased = true;
+
+        _animator.speed = 0f;
+        _trail.emitting = false;
+    }
+
+    private void ReleaseWave()
+    {
         DawnWaveProjectile wave = OwnerNetworkObject.NetworkManager.GetComponent<NetworkObjectPool>()
             .GetObject(_wavePrefab, _hand.Position, Quaternion.identity);
         wave.SetSource(this, _stun, TargetLimit);
@@ -145,7 +178,7 @@ public sealed class FirstDawnSwordWeapon : Weapon
             Attacker = OwnerStats, Damage = _waveDamage, DamageType = EDamageType.Magic,
             Direction = _hand.AimDirection, Speed = _waveSpeed, LifeTime = _waveRange / _waveSpeed, LayerMask = _targetMask
         });
-        wave.GetComponent<NetworkObject>().Spawn();
+        wave.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 
     public void StartTrail()
@@ -156,15 +189,15 @@ public sealed class FirstDawnSwordWeapon : Weapon
     public void FinishAttack()
     {
         _isAttacking = false;
+        SetCasting(false);
         _trail.emitting = false;
     }
-    public override void EndPrimaryUse() { }
-    public override void EndSecondaryUse() { }
     public override void CancelUse()
     {
-        FinishAttack();
+        _animator.speed = 1f;
+        _trail.emitting = false;
         _animator.ResetTrigger("Swing");
         _animator.ResetTrigger("Wave");
-        _animator.Play("Idle", 0, 0f);
+        base.CancelUse();
     }
 }

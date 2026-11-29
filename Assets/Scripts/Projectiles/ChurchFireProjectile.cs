@@ -4,22 +4,15 @@ public sealed class ChurchFireProjectile : Projectile
 {
     private ChurchBlacklistItem _source;
     public void SetSource(ChurchBlacklistItem source) => _source = source;
-    protected override bool CanHit(Collider2D target)
-    {
-        return base.CanHit(target) && ((target.GetComponentInParent<Enemy>() != null || target.GetComponentInParent<EnchantRune>() != null) || (!target.isTrigger && target.GetComponentInParent<IDamageable>() == null));
-    }
+    protected override bool CanHit(Collider2D target) => CanHit(target, enemiesAndBreakablesOnly: true);
 
     public override void OnHit(Collider2D target)
     {
         if (!IsFlying || !CanHit(target)) return;
-        target.GetComponentInParent<EnchantRune>()?.TakeDamage(Data.Damage, Data.DamageType, Data.Attacker);
-        Enemy enemy = target.GetComponentInParent<Enemy>();
-        if (enemy != null)
-        {
-            ActorHealth health = enemy.GetComponent<ActorHealth>();
-            health.TakeDamage(Data.Damage, Data.DamageType, Data.Attacker);
-            if (!health.IsDead && _source != null) _source.ApplyBrand(health, Data);
-        }
+        IDamageable damageable = target.GetComponentInParent<IDamageable>();
+        damageable?.TakeDamage(Data.Damage, Data.DamageType, Data.Attacker);
+        if (damageable is ActorHealth health && !health.IsDead && _source != null)
+            _source.ApplyBrand(health, Data);
         Finish();
     }
 

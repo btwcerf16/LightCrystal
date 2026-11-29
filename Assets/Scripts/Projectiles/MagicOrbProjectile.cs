@@ -6,12 +6,7 @@ public sealed class MagicOrbProjectile : Projectile
     [SerializeField, Min(0f)] private float _explosionRadius = 1.5f;
     private readonly HashSet<IDamageable> _targets = new();
 
-    protected override bool CanHit(Collider2D collider)
-    {
-        if (!base.CanHit(collider))
-            return false;
-        return (collider.GetComponentInParent<Enemy>() != null || collider.GetComponentInParent<EnchantRune>() != null) || (!collider.isTrigger && collider.GetComponentInParent<IDamageable>() == null);
-    }
+    protected override bool CanHit(Collider2D collider) => CanHit(collider, enemiesAndBreakablesOnly: true);
 
     public override void OnHit(Collider2D collider)
     {
@@ -32,7 +27,7 @@ public sealed class MagicOrbProjectile : Projectile
             foreach (Collider2D target in Physics2D.OverlapCircleAll(transform.position, _explosionRadius, (Data.LayerMask) & DamageCalculator.CombatLayers))
             {
                 IDamageable damageable = target.GetComponentInParent<IDamageable>();
-                if (damageable != null && (target.GetComponentInParent<Enemy>() != null || target.GetComponentInParent<EnchantRune>() != null) && _targets.Add(damageable))
+                if (IsEnemyOrBreakable(damageable) && _targets.Add(damageable))
                     damageable.TakeDamage(Data.Damage, EDamageType.Magic, Data.Attacker);
             }
             _targets.Clear();

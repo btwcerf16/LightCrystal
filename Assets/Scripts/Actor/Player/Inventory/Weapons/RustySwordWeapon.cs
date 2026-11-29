@@ -140,11 +140,7 @@ public sealed class RustySwordWeapon : Weapon
         {
             if (_hitTargets.Count >= targetLimit)
                 return;
-            if (target.transform.root == OwnerNetworkObject.transform.root)
-                continue;
-
-            IDamageable damageable = target.GetComponentInParent<IDamageable>();
-            if (damageable != null && _hitTargets.Add(damageable))
+            if (TryGetDamageableTarget(target, out IDamageable damageable) && _hitTargets.Add(damageable))
             {
                 float dealt = DamageCalculator.DealCriticalDamage(damageable, damage, EDamageType.Physical, OwnerStats, isMelee: true);
                 if (dealt > 0f)

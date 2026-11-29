@@ -1,31 +1,36 @@
-using Unity.Netcode;
-using UnityEngine;
-
 public sealed class SilenceMarkEffect : Effect
 {
     private EffectData _silence;
     private float _duration;
-    private SilenceMarkVisual _visual;
+    private SilenceRune _rune;
 
-    public void SetSilence(EffectData silence, float duration, SilenceMarkVisual visualPrefab)
+    public void SetRune(SilenceRune rune, EffectData silence, float duration)
     {
+        ReleaseRune();
+        _rune = rune;
         _silence = silence;
         _duration = duration;
-        if (_visual == null && visualPrefab != null && TryGetComponent(out NetworkObject owner) && owner.IsSpawned && owner.NetworkManager.IsServer)
-        {
-            _visual = Instantiate(visualPrefab);
-            _visual.NetworkObject.Spawn(true);
-            _visual.NetworkObject.TrySetParent(owner, false);
-        }
-        if (_visual != null)
-            _visual.Restart(TimeRemaining);
     }
+
+    public void Cancel() => GetComponent<EffectHandler>().RemoveEffect(this);
 
     public override void EffectEnd(ActorStats owner)
     {
-        if (_visual != null && _visual.IsSpawned && !_visual.NetworkManager.ShutdownInProgress)
-            _visual.NetworkObject.Despawn();
-        if (TimeRemaining <= 0f && !owner.GetComponent<ActorHealth>().IsDead)
+        bool shouldSilence = TimeRemaining <= 0f && _rune != null && _rune.IsSpawned
+            && !_rune.IsDead && !owner.GetComponent<ActorHealth>().IsDead;
+        ReleaseRune();
+        if (shouldSilence)
             owner.GetComponent<EffectHandler>().AddEffect(_silence, _duration);
+    }
+
+    private void ReleaseRune()
+    {
+        if (_rune == null)
+            return;
+
+        _rune.Died -= Cancel;
+        if (_rune.IsSpawned && !_rune.NetworkManager.ShutdownInProgress)
+            _rune.NetworkObject.Despawn();
+        _rune = null;
     }
 }

@@ -67,6 +67,9 @@ public sealed class NetworkGarden : NetworkBehaviour, IWaveEvent
         if (!IsServer || !IsSpawned || NetworkManager.ShutdownInProgress)
             return;
         Finished?.Invoke(_wasHarvested);
+        foreach (WorldItem item in _unpickedCrops)
+            if (item != null && item.IsSpawned)
+                item.NetworkObject.Despawn();
         NetworkObject.Despawn();
     }
 
@@ -79,8 +82,6 @@ public sealed class NetworkGarden : NetworkBehaviour, IWaveEvent
             if (item == null)
                 continue;
             item.PickedUp -= OnCropPicked;
-            if (IsServer && !NetworkManager.ShutdownInProgress && item.IsSpawned)
-                item.NetworkObject.Despawn();
         }
         _unpickedCrops.Clear();
         _wasHarvested = false;

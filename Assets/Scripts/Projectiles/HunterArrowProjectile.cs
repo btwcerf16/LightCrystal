@@ -7,7 +7,7 @@ public sealed class HunterArrowProjectile : Projectile
 
     public override void OnHit(Collider2D targetCollider)
     {
-        ActorHealth targetHealth = targetCollider.GetComponentInParent<ActorHealth>();
+        ActorHealth targetHealth = targetCollider.GetComponentInParent<IDamageable>() as ActorHealth;
         bool canLeaveSpikes = targetHealth != null && !targetHealth.IsDead && targetHealth.TryGetComponent<Enemy>(out _);
         Vector3 targetPosition = canLeaveSpikes ? targetHealth.transform.position : Vector3.zero;
         ActorStats attacker = Data.Attacker;
@@ -21,6 +21,6 @@ public sealed class HunterArrowProjectile : Projectile
         NetworkObjectPool pool = manager.GetComponent<NetworkObjectPool>();
         HunterSpikesTrap spikes = pool.GetObject(_spikesPrefab, targetPosition, Quaternion.identity);
         spikes.Initialize(attacker);
-        spikes.GetComponent<NetworkObject>().Spawn();
+        spikes.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
     }
 }

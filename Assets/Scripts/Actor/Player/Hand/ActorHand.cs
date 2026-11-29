@@ -105,7 +105,7 @@ public sealed class ActorHand : MonoBehaviour
 
             worldItem = Instantiate(_worldItemPrefab, position, Quaternion.identity);
             worldItem.SetItem(item.gameObject);
-            worldItem.NetworkObject.Spawn();
+            worldItem.NetworkObject.Spawn(destroyWithScene: true);
         }
         else
         {

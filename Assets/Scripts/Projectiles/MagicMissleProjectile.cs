@@ -55,10 +55,7 @@ public sealed class MagicMissleProjectile : Projectile
         SetDirection(Quaternion.Euler(0f, 0f, angle) * Vector2.right);
     }
 
-    protected override bool CanHit(Collider2D collider)
-    {
-        return base.CanHit(collider) && ((collider.GetComponentInParent<Enemy>() != null || collider.GetComponentInParent<EnchantRune>() != null) || (!collider.isTrigger && collider.GetComponentInParent<IDamageable>() == null));
-    }
+    protected override bool CanHit(Collider2D collider) => CanHit(collider, enemiesAndBreakablesOnly: true);
 
     protected override void OnDisable()
     {
