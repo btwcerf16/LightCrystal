@@ -8,7 +8,6 @@ public sealed class SilenceRune : NetworkBehaviour, IDamageable
     private readonly NetworkVariable<Vector2> _timing = new();
     private SpriteRenderer _renderer;
     private Color _color;
-    private ActorVision _localVision;
 
     public event Action<float, float> HealthChanged;
     public event Action Died;
@@ -30,13 +29,6 @@ public sealed class SilenceRune : NetworkBehaviour, IDamageable
     private void LateUpdate()
     {
         if (!IsSpawned || !IsClient || _timing.Value.y <= 0f)
-            return;
-
-        if (_localVision == null && NetworkManager.LocalClient.PlayerObject is NetworkObject player)
-            _localVision = player.GetComponentInChildren<ActorVision>(true);
-
-        _renderer.enabled = _localVision != null && _localVision.CanSee(transform.position);
-        if (!_renderer.enabled)
             return;
 
         float elapsed = (float)NetworkManager.ServerTime.Time - _timing.Value.x;

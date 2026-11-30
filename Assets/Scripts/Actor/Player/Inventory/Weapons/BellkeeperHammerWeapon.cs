@@ -6,6 +6,7 @@ public sealed class BellkeeperHammerWeapon : Weapon
 {
     [SerializeField] private SpriteRenderer _renderer;
     [SerializeField] private EffectData _stun;
+    [SerializeField] private BellkeeperSlamWave _slamWavePrefab;
     [SerializeField, Min(0f)] private float _sanityCost = 15f;
     [SerializeField, Min(0.01f)] private float _attackRadius = 0.55f;
     private ActorSanity _sanity;
@@ -97,6 +98,11 @@ public sealed class BellkeeperHammerWeapon : Weapon
             return;
         _impactPlayed = true;
         OwnerNetworkObject.GetComponent<NetworkPlayerSetup>().PlayWeaponImpact(_isSlam);
+        if (_isSlam && _slamWavePrefab != null)
+        {
+            BellkeeperSlamWave wave = Instantiate(_slamWavePrefab, _attackPoint.position, Quaternion.identity);
+            wave.NetworkObject.Spawn(destroyWithScene: true);
+        }
     }
 
     public void Strike()
