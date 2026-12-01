@@ -24,8 +24,25 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
     public bool IsDead { get; private set; }
     public float ReviveProgress { get; internal set; }
     private Func<float, float> _absorbDamage;
-    internal Action AbsorbNextHit { get; set; }
+    private Action _absorbNextHit;
     private event Func<Action> PrepareLethalHitRecovery;
+
+    internal bool HasNextHitAbsorption => _absorbNextHit != null;
+
+    internal bool TryRegisterNextHitAbsorption(Action handler)
+    {
+        if (handler == null || HasNextHitAbsorption)
+            return false;
+
+        _absorbNextHit = handler;
+        return true;
+    }
+
+    internal void UnregisterNextHitAbsorption(Action handler)
+    {
+        if (_absorbNextHit == handler)
+            _absorbNextHit = null;
+    }
 
     internal bool TryRegisterShield(Func<float, float> absorbDamage)
     {
@@ -92,9 +109,11 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
         if (amount <= 0f)
             return 0f;
 
-        if (AbsorbNextHit != null)
+        if (_absorbNextHit != null)
         {
-            AbsorbNextHit.Invoke();
+            Action absorb = _absorbNextHit;
+            _absorbNextHit = null;
+            absorb();
             return 0f;
         }
 

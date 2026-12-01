@@ -7,7 +7,11 @@ public sealed class StatisticalErrorEffect : Effect
     {
         _health = owner.GetComponent<ActorHealth>();
         _effects = owner.GetComponent<EffectHandler>();
-        _health.AbsorbNextHit = AbsorbHit;
+        if (!_health.TryRegisterNextHitAbsorption(AbsorbHit))
+        {
+            RemoveEffect();
+            return;
+        }
         _health.Died += RemoveEffect;
     }
 
@@ -21,8 +25,7 @@ public sealed class StatisticalErrorEffect : Effect
 
     public override void EffectEnd(ActorStats owner)
     {
-        if (_health.AbsorbNextHit == AbsorbHit)
-            _health.AbsorbNextHit = null;
+        _health.UnregisterNextHitAbsorption(AbsorbHit);
         _health.Died -= RemoveEffect;
     }
 }

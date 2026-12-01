@@ -21,6 +21,8 @@ public abstract class EffectData : ScriptableObject
     public bool TintActor;
     [Range(0f, 1f)] public float ActorTintStrength = 0.7f;
 
+    public virtual string GetApplyError(GameObject owner) => null;
+
     public abstract Effect CreateEffect(GameObject owner);
 
     public string FormatText(string template)

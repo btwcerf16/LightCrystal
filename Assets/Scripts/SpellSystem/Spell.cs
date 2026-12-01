@@ -87,6 +87,10 @@ public abstract class Spell : MonoBehaviour
         if (!CanCast(data))
             return false;
 
+        error = GetCastError(data);
+        if (error != null)
+            return false;
+
         if (SanityCost > 0f && (_ownerSanity == null || !_ownerSanity.TrySpendSanity(SanityCost)))
         {
             error = "Недостаточно рассудка";
@@ -185,5 +189,6 @@ public abstract class Spell : MonoBehaviour
     }
 
     public virtual bool CanCast(SpellCastData data) => true;
+    protected virtual string GetCastError(SpellCastData data) => null;
     protected abstract void Cast(SpellCastData data);
 }
