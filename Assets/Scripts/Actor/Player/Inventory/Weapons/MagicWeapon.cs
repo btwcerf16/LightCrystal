@@ -12,10 +12,29 @@ public abstract class MagicWeapon : Weapon
     protected ActorSanity _sanity;
 
     private bool _isCasting;
+    private float _timedCastDuration;
+    private float _timedCastEndsAt;
 
     public override bool IsCasting => _isCasting;
 
-    protected virtual void SetCasting(bool isCasting) => _isCasting = isCasting;
+    public override float ChargeProgress => IsCasting && _timedCastDuration > 0f
+        ? 1f - Mathf.Clamp01((_timedCastEndsAt - Time.time) / _timedCastDuration)
+        : -1f;
+
+    protected virtual void SetCasting(bool isCasting)
+    {
+        _isCasting = isCasting;
+        if (!isCasting)
+            _timedCastDuration = 0f;
+    }
+
+    protected void StartCastTimer(float baseDuration)
+    {
+        _timedCastDuration = baseDuration / CastSpeed;
+        _timedCastEndsAt = Time.time + _timedCastDuration;
+    }
+
+    protected bool IsCastTimerReady => Time.time >= _timedCastEndsAt;
 
     protected bool CanAttack => IsServer && IsEquipped && IsAvailable && _hand != null
         && !IsOwnerStunned && (_effects == null || (!_effects.IsDowned && !_effects.IsSilenced));

@@ -7,18 +7,11 @@ public sealed class WoodenStaffWeapon : MagicWeapon
     [SerializeField] private StraightProjectile _projectilePrefab;
     [SerializeField, Min(0.1f)] private float _projectileSpeed = 10f;
 
-    private float _windupAt;
-    private float _fireAt = float.NegativeInfinity;
-
-    public override float ChargeProgress => _isAttacking
-        ? Mathf.Clamp01((Time.time - _windupAt) / (_fireAt - _windupAt))
-        : -1f;
-
     public override float GetRange(ActorStats owner) => owner != null ? owner.GetProjectileRange(_range) : _range;
 
     public override string GetWeaponTooltip(bool detailed) => base.GetWeaponTooltip(detailed)
         + $"\n\nСкорость каста: {FormatAttackSpeed(PrimaryAttackType, detailed)}"
-        + $"\nЛКМ: снаряд, {FormatDamage(_damage, EDamageType.Magic, detailed)} маг. урона"
+        + $"\nЛКМ (удерживать): снаряд, {FormatDamage(_damage, EDamageType.Magic, detailed)} маг. урона"
         + $"\nВремя каста: {FormatTooltipValue(_castTime, _castTime / CastSpeed, detailed)} с"
         + $"\n{FormatProjectile(_projectileSpeed, _range, detailed)}\nРассудок: {_primarySanityCost:0.##}";
 
@@ -33,12 +26,17 @@ public sealed class WoodenStaffWeapon : MagicWeapon
 
             _isAttacking = true;
             SetCasting(true);
-            _windupAt = Time.time;
-            _fireAt = _windupAt + _castTime / CastSpeed;
+            StartCastTimer(_castTime);
         }
 
         _animator.Play("Fire", 0, 0f);
         return true;
+    }
+
+    public override void EndPrimaryUse()
+    {
+        if (IsCasting)
+            CancelUse();
     }
 
     private void Update()
@@ -50,7 +48,7 @@ public sealed class WoodenStaffWeapon : MagicWeapon
             CancelUse();
             return;
         }
-        if (Time.time < _fireAt)
+        if (!IsCastTimerReady)
             return;
         if (!CheckSanity(_primarySanityCost, spend: true))
         {

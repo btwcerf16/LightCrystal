@@ -18,17 +18,12 @@ public sealed class LightningRodWeapon : MagicWeapon
     private readonly List<Collider2D> _overlaps = new();
     private readonly HashSet<ActorHealth> _struck = new();
     private readonly List<Vector2> _path = new();
-    private float _castEndsAt;
-    private float _castDuration;
     private bool _storm;
 
     public override float GetRange(ActorStats owner) => _range;
-    public override float ChargeProgress => _isAttacking
-        ? 1f - Mathf.Clamp01((_castEndsAt - Time.time) / _castDuration)
-        : -1f;
 
     public override string GetWeaponTooltip(bool detailed) => base.GetWeaponTooltip(detailed)
-        + $"\n\nЛКМ: {FormatDamage(_damage, EDamageType.Magic, detailed)} маг. урона, {_baseBounces} отскока + пронзания."
+        + $"\n\nЛКМ (удерживать): {FormatDamage(_damage, EDamageType.Magic, detailed)} маг. урона, {_baseBounces} отскока + пронзания."
         + $" Время каста: {FormatTooltipValue(_castTime, _castTime / CastSpeed, detailed)} с. Самоотскок наносит половину урона. Рассудок: {_primarySanityCost:0.#}."
         + $"\nПКМ: удерживайте {_stormCastTime / CastSpeed:0.##} с. Удар на {_stormDamage:0.#} маг. урона по себе и врагам в радиусе {_stormRadius:0.##}."
         + $" Лечение: {_healPerEnemy:0.#} за задетого врага. КД: {GetReducedCooldown(BaseCooldown):0.#} с. Самоурон оставляет минимум 0,1 HP.";
@@ -89,11 +84,16 @@ public sealed class LightningRodWeapon : MagicWeapon
 
     private void BeginCast(float duration, bool storm)
     {
-        _castDuration = duration / CastSpeed;
-        _castEndsAt = Time.time + _castDuration;
+        StartCastTimer(duration);
         _storm = storm;
         _isAttacking = true;
         SetCasting(true);
+    }
+
+    public override void EndPrimaryUse()
+    {
+        if (IsCasting && !_storm)
+            CancelUse();
     }
 
     public override void EndSecondaryUse()
@@ -111,7 +111,7 @@ public sealed class LightningRodWeapon : MagicWeapon
             CancelUse();
             return;
         }
-        if (Time.time < _castEndsAt)
+        if (!IsCastTimerReady)
             return;
 
         _isAttacking = false;

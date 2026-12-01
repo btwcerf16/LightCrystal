@@ -13,18 +13,13 @@ public sealed class MagicWandWeapon : MagicWeapon
 
     private readonly List<RaycastHit2D> _hits = new();
     private readonly HashSet<IDamageable> _targets = new();
-    private float _chargeEndsAt;
-    private float _castDuration;
     private bool _chargedCast;
 
     public override float GetRange(ActorStats owner) => _range;
-    public override float ChargeProgress => _isAttacking
-        ? 1f - Mathf.Clamp01((_chargeEndsAt - Time.time) / _castDuration)
-        : -1f;
 
     public override string GetWeaponTooltip(bool detailed) => base.GetWeaponTooltip(detailed)
         + $"\n\nСкорость каста: {FormatAttackSpeed(PrimaryAttackType, detailed)}"
-        + $"\nЛКМ: луч на {_range:0.##}, {FormatDamage(_damage, EDamageType.Magic, detailed)} маг. урона всем целям на пути."
+        + $"\nЛКМ (удерживать): луч на {_range:0.##}, {FormatDamage(_damage, EDamageType.Magic, detailed)} маг. урона всем целям на пути."
         + $" Время каста: {FormatTooltipValue(_primaryCastTime, _primaryCastTime / CastSpeed, detailed)} с. Рассудок: {_primarySanityCost:0.##}"
         + $"\n\nПКМ: удерживайте {FormatTooltipValue(_chargeTime, _chargeTime / CastSpeed, detailed)} с. Луч на {_chargedRange:0.##}, "
         + $"{FormatDamage(_chargedDamage, EDamageType.Magic, detailed)} маг. урона всем целям на пути."
@@ -55,8 +50,7 @@ public sealed class MagicWandWeapon : MagicWeapon
             return false;
 
         _chargedCast = charged;
-        _castDuration = (charged ? _chargeTime : _primaryCastTime) / CastSpeed;
-        _chargeEndsAt = Time.time + _castDuration;
+        StartCastTimer(charged ? _chargeTime : _primaryCastTime);
         _isAttacking = true;
         SetCasting(true);
         return true;
@@ -71,7 +65,7 @@ public sealed class MagicWandWeapon : MagicWeapon
             CancelUse();
             return;
         }
-        if (Time.time < _chargeEndsAt)
+        if (!IsCastTimerReady)
             return;
 
         bool charged = _chargedCast;
@@ -123,6 +117,12 @@ public sealed class MagicWandWeapon : MagicWeapon
         Vector2 back = origin - aim * (flashSize * 0.7f);
         NetworkEffects.Play(OwnerNetworkObject.NetworkManager, charged ? _chargedBeamEffectId : _beamEffectId,
             origin, path: new[] { origin, end }, detail: new[] { back + side, origin, back - side });
+    }
+
+    public override void EndPrimaryUse()
+    {
+        if (IsCasting && !_chargedCast)
+            CancelUse();
     }
 
     public override void EndSecondaryUse() => CancelUse();

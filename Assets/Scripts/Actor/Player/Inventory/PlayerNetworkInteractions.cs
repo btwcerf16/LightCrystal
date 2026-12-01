@@ -302,7 +302,10 @@ public class PlayerNetworkInteractions : NetworkBehaviour
         if(_lastInputType == EInputType.Primary)
         {
             _lastInputType = EInputType.None;
+            bool wasCasting = _lastUsedWeapon.IsCasting;
             _lastUsedWeapon.EndPrimaryUse();
+            if (wasCasting && !_lastUsedWeapon.IsAttacking)
+                PlayWeaponActionRpc(_lastUsedWeaponIndex, EInputType.None);
         }
         
     }

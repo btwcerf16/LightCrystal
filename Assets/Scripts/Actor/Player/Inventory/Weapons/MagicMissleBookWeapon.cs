@@ -7,6 +7,8 @@ public sealed class MagicMissleBookWeapon : MagicWeapon
     [SerializeField] private MagicMissleProjectile _missilePrefab;
     [SerializeField] private MagicMissileBurstProjectile _burstPrefab;
     [SerializeField, Min(0f)] private float _sanityCost = 15f;
+    [SerializeField, Min(0.01f)] private float _primaryCastTime = 2.5f;
+    [SerializeField, Min(0.01f)] private float _secondaryCastTime = 1f;
     [SerializeField, Min(1)] private int _magicMisslesCount = 3;
     [SerializeField, Min(0f)] private float _spreadAngle = 40f;
     [SerializeField, Min(0.1f)] private float _missileSpeed = 12f;
@@ -22,9 +24,11 @@ public sealed class MagicMissleBookWeapon : MagicWeapon
     public float BurstMissileDamage => MissileDamage / 3f;
     public override string GetWeaponTooltip(bool detailed) => base.GetWeaponTooltip(detailed)
         + $"\n\nСкорость каста: {FormatAttackSpeed(PrimaryAttackType, detailed)}"
-        + $"\nЛКМ: {_magicMisslesCount} × ({FormatDamage(_damage, EDamageType.Magic, detailed)}) маг. урона"
+        + $"\nЛКМ (удерживать): {_magicMisslesCount} × ({FormatDamage(_damage, EDamageType.Magic, detailed)}) маг. урона"
+        + $"\nВремя каста: {FormatTooltipValue(_primaryCastTime, _primaryCastTime / CastSpeed, detailed)} с."
         + $"\n{FormatProjectile(_missileSpeed, _missileRange, detailed)}"
-        + $"\n\nПКМ: шар выпускает 8 снарядов по {FormatDamage(_damage / 3f, EDamageType.Magic, detailed)} маг. урона"
+        + $"\n\nПКМ (удерживать): шар выпускает 8 снарядов по {FormatDamage(_damage / 3f, EDamageType.Magic, detailed)} маг. урона"
+        + $"\nВремя каста: {FormatTooltipValue(_secondaryCastTime, _secondaryCastTime / CastSpeed, detailed)} с."
         + $"\n{FormatProjectile(_burstSpeed, _burstRange, detailed)}"
         + $"\nРассудок: {_sanityCost:0.#}. КД: {FormatTooltipValue(BaseCooldown, GetReducedCooldown(BaseCooldown), detailed)} с.";
 
@@ -86,23 +90,42 @@ public sealed class MagicMissleBookWeapon : MagicWeapon
         _secondary = secondary;
         _isAttacking = true;
         SetCasting(true);
-        _animator.SetTrigger("Shake");
+        StartCastTimer(secondary ? _secondaryCastTime : _primaryCastTime);
+    }
+
+    public override void EndPrimaryUse()
+    {
+        if (IsCasting && !_secondary)
+            CancelUse();
+    }
+
+    public override void EndSecondaryUse()
+    {
+        if (IsCasting && _secondary)
+            CancelUse();
     }
 
     private void Update()
     {
-        if (IsCasting && IsCastBlocked)
+        if (!IsCasting)
+            return;
+        if (IsCastBlocked || (IsServer && !CanAttack))
+        {
             CancelUse();
+            return;
+        }
+        if (!IsCastTimerReady)
+            return;
+
+        _isAttacking = false;
+        SetCasting(false);
+        _animator.SetTrigger("Shake");
+        if (IsServer)
+            ReleaseMissiles();
     }
 
-    public void ReleaseMissiles()
+    private void ReleaseMissiles()
     {
-        if (!IsCasting || !IsEquipped || IsCastBlocked)
-            return;
-
-        SetCasting(false);
-        if (!IsServer)
-            return;
         NetworkObjectPool pool = OwnerStats.GetComponent<NetworkObject>().NetworkManager.GetComponent<NetworkObjectPool>();
         Vector2 direction = _hand.AimDirection;
         ProjectileData data = new ProjectileData
@@ -137,11 +160,6 @@ public sealed class MagicMissleBookWeapon : MagicWeapon
             NotifyHit(target, EAttackType.Magic);
     }
 
-    public void FinishAttack()
-    {
-        _isAttacking = false;
-        SetCasting(false);
-    }
     public override void CancelUse()
     {
         _animator.ResetTrigger("Shake");
