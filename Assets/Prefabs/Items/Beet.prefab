@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Скорость движения: +0,15\nФизический вампиризм: +2 п. п."
+  _statsDescription: "Скорость движения: +0,15\nФизический вампиризм: +2 п. п.\nМаксимум здоровья: +2"
   _displayName: "Свёкла"
   _bonuses:
   - Stat: 15
@@ -60,3 +60,6 @@ MonoBehaviour:
   - Stat: 16
     ModifierType: 0
     Amount: 0.02
+  - Stat: 1
+    ModifierType: 0
+    Amount: 2

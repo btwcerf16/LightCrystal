@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Скорость каста: +3%\nСкорость поднятия союзников: +2%"
+  _statsDescription: "Скорость каста: +3%\nСкорость поднятия союзников: +2%\nМаксимум здоровья: +3"
   _displayName: "Мята"
   _bonuses:
   - Stat: 10
@@ -60,3 +60,6 @@ MonoBehaviour:
   - Stat: 11
     ModifierType: 1
     Amount: 0.02
+  - Stat: 1
+    ModifierType: 0
+    Amount: 3

@@ -13,7 +13,7 @@ public sealed class BodyguardRaiseShields : Effect
         var config = (BodyguardRaiseShieldsData)EffectData;
         _health = owner.GetComponent<ActorHealth>();
         _effects = owner.GetComponent<EffectHandler>();
-        owner.MoveSpeed.AddModifier(new StatModifier(0f, StatModifierType.Multiplier, this));
+        owner.MoveSpeed.AddModifier(new StatModifier(0.5f, StatModifierType.Multiplier, this));
         RaiseResistance(owner.PhysicalResistance, config.Resistance);
         RaiseResistance(owner.MagicResistance, config.Resistance);
         _health.DamageReceived += StoreDamage;

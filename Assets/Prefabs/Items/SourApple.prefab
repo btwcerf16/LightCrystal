@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Физический урон: +0,15\nКритический урон: +2 п. п.\nМаксимум рассудка: −2"
+  _statsDescription: "Физический урон: +0,15\nКритический урон: +2 п. п.\nМаксимум рассудка: −2\nМаксимум здоровья: +3"
   _displayName: "Кислое яблоко"
   _bonuses:
   - Stat: 17
@@ -63,3 +63,6 @@ MonoBehaviour:
   - Stat: 8
     ModifierType: 0
     Amount: -2
+  - Stat: 1
+    ModifierType: 0
+    Amount: 3

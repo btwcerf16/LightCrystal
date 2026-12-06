@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Физическая защита: +1 п. п.\nСопротивление отбрасыванию: +2 п. п."
+  _statsDescription: "Физическая защита: +1 п. п.\nСопротивление отбрасыванию: +2 п. п.\nМаксимум здоровья: +3"
   _displayName: "Репа"
   _bonuses:
   - Stat: 2
@@ -60,3 +60,6 @@ MonoBehaviour:
   - Stat: 3
     ModifierType: 0
     Amount: 0.02
+  - Stat: 1
+    ModifierType: 0
+    Amount: 3

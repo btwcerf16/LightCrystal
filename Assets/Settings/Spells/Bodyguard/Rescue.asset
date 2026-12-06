@@ -12,15 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6253768ba812526f9d78b90637a272e5, type: 3}
   m_Name: Rescue
   m_EditorClassIdentifier: Assembly-CSharp::BodyguardRescueConfig
-  SpellName: "Спасение"
-  SpellDescription: "Притягивает союзников в поле зрения, включая упавших, и ускоряет восстановление."
-  StatsDescription: "На 4 с: +5% максимального HP и +8% максимального рассудка в секунду."
+  SpellName: "\u0421\u043F\u0430\u0441\u0435\u043D\u0438\u0435"
+  SpellDescription: "\u041F\u0440\u0438\u0442\u044F\u0433\u0438\u0432\u0430\u0435\u0442
+    \u0441\u043E\u044E\u0437\u043D\u0438\u043A\u043E\u0432 \u0432 \u043F\u043E\u043B\u0435
+    \u0437\u0440\u0435\u043D\u0438\u044F, \u0432\u043A\u043B\u044E\u0447\u0430\u044F
+    \u0443\u043F\u0430\u0432\u0448\u0438\u0445, \u0438 \u0443\u0441\u043A\u043E\u0440\u044F\u0435\u0442
+    \u0432\u043E\u0441\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0435."
+  StatsDescription: "\u041D\u0430 4 \u0441: +5% \u043C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0433\u043E
+    HP \u0438 +8% \u043C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0433\u043E
+    \u0440\u0430\u0441\u0441\u0443\u0434\u043A\u0430 \u0432 \u0441\u0435\u043A\u0443\u043D\u0434\u0443."
   IsPassive: 0
-  CooldownTime: 7
+  CooldownTime: 13
   MaxCharges: 1
   SanityCost: 15
   CastTime: 0
   SpriteIcon: {fileID: 21300000, guid: 5407197781bb494fb55b96c3dd1ba734, type: 3}
   Recovery: {fileID: 11400000, guid: 8d963bb1fe355c24b36a6ed95b08b6af, type: 2}
-  PullDuration: 0.3
+  PullDuration: 0.6
   StopDistance: 0.65

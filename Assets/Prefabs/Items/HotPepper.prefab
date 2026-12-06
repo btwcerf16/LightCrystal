@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Скорость атаки: +4%\nШанс крита: +1 п. п."
+  _statsDescription: "Скорость атаки: +4%\nШанс крита: +1 п. п.\nМаксимум здоровья: +2"
   _displayName: "Острый перец"
   _bonuses:
   - Stat: 4
@@ -60,3 +60,6 @@ MonoBehaviour:
   - Stat: 5
     ModifierType: 0
     Amount: 0.01
+  - Stat: 1
+    ModifierType: 0
+    Amount: 2

@@ -2,17 +2,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(-50)]
+[RequireComponent(typeof(Rigidbody2D), typeof(CircleCollider2D))]
 public sealed class BodyguardSkewer : MonoBehaviour
 {
     private readonly Dictionary<ActorHealth, Effect> _carried = new();
-    private readonly List<Collider2D> _hits = new();
-    private readonly RaycastHit2D[] _wallHits = new RaycastHit2D[8];
+    private Rigidbody2D _body;
     private BodyguardSkewerConfig _config;
     private ActorHealth _caster;
     private Vector2 _direction;
     private float _remaining;
     private float _speed;
     private bool _finished;
+    private bool _readyToMove;
 
     internal void Begin(ActorHealth caster, Vector2 direction, BodyguardSkewerConfig config)
     {
@@ -21,6 +22,14 @@ public sealed class BodyguardSkewer : MonoBehaviour
         _config = config;
         _remaining = config.Distance;
         _speed = config.Distance / config.Duration;
+
+        _body = GetComponent<Rigidbody2D>();
+        _body.bodyType = RigidbodyType2D.Kinematic;
+        _body.useFullKinematicContacts = true;
+        CircleCollider2D trigger = GetComponent<CircleCollider2D>();
+        trigger.isTrigger = true;
+        trigger.radius = config.Radius;
+
         Grab(caster);
     }
 
@@ -32,46 +41,38 @@ public sealed class BodyguardSkewer : MonoBehaviour
             return;
         }
 
-        float stepTime = Time.fixedDeltaTime;
-        float step = Mathf.Min(_remaining, _speed * stepTime);
-        Vector2 center = transform.position;
-        var wallFilter = new ContactFilter2D { useTriggers = false };
-        wallFilter.SetLayerMask(_config.WallMask);
-        int wallCount = Physics2D.CircleCast(center, 0.24f, _direction, wallFilter, _wallHits, step);
-        if (wallCount > 0)
+        if (!_readyToMove)
         {
-            for (int i = 0; i < wallCount; i++)
-                step = Mathf.Min(step, Mathf.Max(0f, _wallHits[i].distance - 0.02f));
-            _remaining = step;
+            _readyToMove = true;
+            return;
         }
 
-        var targets = new ContactFilter2D { useTriggers = true };
-        targets.SetLayerMask(DamageCalculator.CombatLayers);
-        Physics2D.OverlapCircle(center, _config.Radius, targets, _hits);
-        foreach (Collider2D hit in _hits)
-        {
-            ActorHealth actor = hit.GetComponentInParent<ActorHealth>();
-            if (actor == null || _carried.ContainsKey(actor) || !CanCarry(actor))
-                continue;
-            Grab(actor);
-        }
-
-        Vector2 next = center + _direction * step;
-        foreach (ActorHealth actor in _carried.Keys)
-        {
-            if (actor == null || !actor.gameObject.activeInHierarchy || (actor != _caster && !CanCarry(actor)))
-                continue;
-
-            Vector2 offset = (Vector2)actor.transform.position - center;
-            Vector2 lateral = offset - _direction * Vector2.Dot(offset, _direction);
-            Vector2 target = actor == _caster ? next
-                : next + _direction * (_config.Radius * 0.65f) + Vector2.ClampMagnitude(lateral, _config.Radius * 0.7f);
-            Vector2 displacement = Vector2.ClampMagnitude(target - (Vector2)actor.transform.position, _speed * stepTime * 1.5f);
-            PushStep(actor, displacement, stepTime);
-        }
-
-        transform.position = next;
+        float step = Mathf.Min(_remaining, _speed * Time.fixedDeltaTime);
+        _body.MovePosition(_body.position + _direction * step);
         _remaining -= step;
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (_finished || _remaining <= 0f || _caster == null || _caster.IsDead)
+            return;
+
+        int layer = 1 << other.gameObject.layer;
+        if (!other.isTrigger && (_config.WallMask.value & layer) != 0)
+        {
+            Vector2 origin = _body.position;
+            Vector2 toWall = other.ClosestPoint(origin) - origin;
+            if (toWall.sqrMagnitude <= 0.000001f || Vector2.Dot(toWall, _direction) > 0f)
+                Finish();
+            return;
+        }
+
+        if ((DamageCalculator.CombatLayers & layer) == 0)
+            return;
+
+        ActorHealth actor = other.GetComponentInParent<ActorHealth>();
+        if (actor != null && !_carried.ContainsKey(actor) && CanCarry(actor))
+            Grab(actor);
     }
 
     private bool CanCarry(ActorHealth actor)
@@ -87,24 +88,18 @@ public sealed class BodyguardSkewer : MonoBehaviour
 
     private void Grab(ActorHealth actor)
     {
-        float duration = _remaining / _speed + Time.fixedDeltaTime * 2f;
-        Effect stun = actor.GetComponent<EffectHandler>().AddEffect(_config.Stun, duration);
-        if (stun != null)
-            _carried.Add(actor, stun);
-    }
+        float duration = _remaining / _speed;
+        Effect stun = actor.GetComponent<EffectHandler>().AddEffect(
+            _config.Stun, duration + Time.fixedDeltaTime * 2f);
+        if (stun == null)
+            return;
 
-    private static void PushStep(ActorHealth actor, Vector2 displacement, float stepTime)
-    {
-        float speed = displacement.magnitude / stepTime;
+        _carried.Add(actor, stun);
+        float strength = _speed * 2f;
         if (actor.TryGetComponent(out PlayableActorMovement movement))
-        {
-            // Player forces decay before movement, so the first of two steps has half strength.
-            movement.ApplyKnockback(displacement, speed * 2f, stepTime * 2f);
-        }
+            movement.ApplyKnockback(_direction, strength, duration);
         else if (actor.TryGetComponent(out Enemy enemy))
-        {
-            enemy.ApplyKnockback(displacement, speed, stepTime);
-        }
+            enemy.ApplyKnockback(_direction, strength, duration);
     }
 
     internal void Finish()

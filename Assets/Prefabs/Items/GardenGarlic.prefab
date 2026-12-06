@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Магическая защита: +1 п. п.\nСопротивление эффектам: +1 п. п.\nСопротивление безумию: +1 п. п."
+  _statsDescription: "Магическая защита: +1 п. п.\nСопротивление эффектам: +1 п. п.\nСопротивление безумию: +1 п. п.\nМаксимум здоровья: +3"
   _displayName: "Чеснок"
   _bonuses:
   - Stat: 12
@@ -63,3 +63,6 @@ MonoBehaviour:
   - Stat: 14
     ModifierType: 0
     Amount: 0.01
+  - Stat: 1
+    ModifierType: 0
+    Amount: 3

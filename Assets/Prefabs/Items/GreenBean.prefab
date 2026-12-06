@@ -51,7 +51,7 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Скорость снарядов: +4%\nДальность снарядов: +3%"
+  _statsDescription: "Скорость снарядов: +4%\nДальность снарядов: +3%\nМаксимум здоровья: +3"
   _displayName: "Стручковая фасоль"
   _bonuses:
   - Stat: 6
@@ -60,3 +60,6 @@ MonoBehaviour:
   - Stat: 7
     ModifierType: 1
     Amount: 0.03
+  - Stat: 1
+    ModifierType: 0
+    Amount: 3

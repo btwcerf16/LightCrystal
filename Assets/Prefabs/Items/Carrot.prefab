@@ -51,9 +51,12 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Дальность обзора: +5%"
+  _statsDescription: "Дальность обзора: +5%\nМаксимум здоровья: +3"
   _displayName: "Морковь"
   _bonuses:
   - Stat: 0
     ModifierType: 1
     Amount: 0.05
+  - Stat: 1
+    ModifierType: 0
+    Amount: 3

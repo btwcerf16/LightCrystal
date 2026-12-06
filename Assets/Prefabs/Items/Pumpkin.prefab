@@ -51,9 +51,9 @@ MonoBehaviour:
   _price: 10
   _cooldown: 0
   _description: "Съешь, чтобы получить бонус до конца забега."
-  _statsDescription: "Максимум здоровья: +2"
+  _statsDescription: "Максимум здоровья: +6"
   _displayName: "Тыква"
   _bonuses:
   - Stat: 1
     ModifierType: 0
-    Amount: 2
+    Amount: 6
