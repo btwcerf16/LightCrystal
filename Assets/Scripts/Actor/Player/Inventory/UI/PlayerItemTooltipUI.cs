@@ -164,6 +164,8 @@ public sealed class PlayerItemTooltipUI : NetworkBehaviour
             if (worldItem != null && worldItem.CanBePicked)
                 return worldItem;
             ITooltipSource source = hit.GetComponentInParent<ITooltipSource>();
+            if (source is Item { IsEquipped: true })
+                continue;
             if (source != null)
                 return source;
         }

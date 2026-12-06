@@ -41,7 +41,7 @@ public sealed class EmpiricalLearningSpell : PassiveSpell
         ClearStacks();
     }
 
-    private void OnDamageReceived(float damage, EDamageType type, bool critical)
+    private void OnDamageReceived(float damage, EDamageType type, bool critical, float damageBeforeResistance)
     {
         if (type == EDamageType.Magic && damage > 0f)
             AddStacks(3f);

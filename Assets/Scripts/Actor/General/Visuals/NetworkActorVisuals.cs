@@ -70,7 +70,7 @@ public sealed class NetworkActorVisuals : NetworkBehaviour
         _visuals.SetAlive(healthPercent > 0);
     }
 
-    private void OnDamageTaken(float damage, EDamageType type, bool critical)
+    private void OnDamageTaken(float damage, EDamageType type, bool critical, float damageBeforeResistance)
     {
         FlashHitRpc(damage, type, critical);
     }

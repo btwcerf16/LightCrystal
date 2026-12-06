@@ -22,6 +22,8 @@ public abstract class Weapon : Item
     public bool RotationOnlyByZ => _rotationOnlyByZ;
     public virtual bool IsCasting => false;
     public virtual float ChargeProgress => -1f;
+    internal virtual Vector3 GetNetworkVisual() => default;
+    internal virtual void ApplyNetworkVisual(Vector3 visual) { }
 
     public bool IsAvailable { get; private set; } = true;
     public bool IsAttacking => _isAttacking;

@@ -98,7 +98,7 @@ public sealed class RunStatisticsRecorder : MonoBehaviour
             _sanity.SanityLost -= RecordSanityLoss;
         }
 
-        private void RecordDamageTaken(float amount, EDamageType damageType, bool critical)
+        private void RecordDamageTaken(float amount, EDamageType damageType, bool critical, float damageBeforeResistance)
         {
             damageTaken += amount;
             if (damageType == EDamageType.Physical)

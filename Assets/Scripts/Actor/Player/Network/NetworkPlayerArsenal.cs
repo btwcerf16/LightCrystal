@@ -8,6 +8,7 @@ public sealed class NetworkPlayerArsenal : NetworkBehaviour
     private readonly NetworkVariable<int> _activeWeaponIndex = new NetworkVariable<int>(0,
         NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     private readonly NetworkVariable<float> _weaponCharge = new(-1f);
+    private readonly NetworkVariable<NetworkWeaponVisualState> _weaponVisual = new();
 
     public float WeaponCharge => IsServer ? _arsenal.ActiveWeapon?.ChargeProgress ?? -1f : _weaponCharge.Value;
 
@@ -28,8 +29,25 @@ public sealed class NetworkPlayerArsenal : NetworkBehaviour
 
     private void LateUpdate()
     {
-        if (IsSpawned && IsServer)
+        if (!IsSpawned)
+            return;
+
+        Weapon weapon = _arsenal.ActiveWeapon;
+        if (IsServer)
+        {
             _weaponCharge.Value = WeaponCharge;
+            Vector3 visual = weapon != null ? weapon.GetNetworkVisual() : default;
+            _weaponVisual.Value = visual == default ? default : new NetworkWeaponVisualState
+            {
+                WeaponUid = weapon.Uid,
+                Visual = visual
+            };
+        }
+        else if (weapon != null)
+        {
+            NetworkWeaponVisualState state = _weaponVisual.Value;
+            weapon.ApplyNetworkVisual(state.WeaponUid == weapon.Uid ? state.Visual : default);
+        }
     }
 
     public override void OnNetworkSpawn()

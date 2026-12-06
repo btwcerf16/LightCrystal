@@ -15,13 +15,14 @@ MonoBehaviour:
   <TargetPriority>k__BackingField: 0
   <ViewDistance>k__BackingField: 12
   <ViewAngle>k__BackingField: 120
-  <MaxHealth>k__BackingField: 10
+  <MaxHealth>k__BackingField: 5
   <MaxSanity>k__BackingField: 0
   <HealthRegeneration>k__BackingField: 0
   <ReviveSpeed>k__BackingField: 1
   <MoveSpeed>k__BackingField: 5
   <AttackSpeed>k__BackingField: 1
   <CooldownReduction>k__BackingField: 0
+  <SpellCooldownReduction>k__BackingField: 0
   <CameraDistance>k__BackingField: 1
   <CastSpeed>k__BackingField: 1
   <ProjectileSpeed>k__BackingField: 12

@@ -12,7 +12,7 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
 
     public event Action<float, float> HealthChanged;
     public event Action<float> DamageTaken;
-    public event Action<float, EDamageType, bool> DamageReceived;
+    public event Action<float, EDamageType, bool, float> DamageReceived;
     public event Action<float> DamageDealt;
     public event Action Died;
     public event Action Revived;
@@ -24,6 +24,7 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
     public bool IsDead { get; private set; }
     public float ReviveProgress { get; internal set; }
     private Func<float, float> _absorbDamage;
+    private Func<ActorStats, (ActorHealth Protector, float Fraction)> _damageRedirect;
     private Action _absorbNextHit;
     private event Func<Action> PrepareLethalHitRecovery;
 
@@ -42,6 +43,21 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
     {
         if (_absorbNextHit == handler)
             _absorbNextHit = null;
+    }
+
+    internal bool TryRegisterDamageRedirect(Func<ActorStats, (ActorHealth Protector, float Fraction)> redirect)
+    {
+        if (redirect == null || _damageRedirect != null)
+            return false;
+
+        _damageRedirect = redirect;
+        return true;
+    }
+
+    internal void UnregisterDamageRedirect(Func<ActorStats, (ActorHealth Protector, float Fraction)> redirect)
+    {
+        if (_damageRedirect == redirect)
+            _damageRedirect = null;
     }
 
     internal bool TryRegisterShield(Func<float, float> absorbDamage)
@@ -100,12 +116,33 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
 
     public float TakeDamage(float amount, EDamageType damageType, ActorStats attacker, bool critical, bool isMelee = false)
     {
-        if (amount <= 0f || IsDead || (_effects != null && (_effects.Status & EActorStatus.Invulnerable) != 0))
-            return 0f;
-        if (!AcceptsDamageFrom(attacker))
+        if (amount <= 0f || !CanReceiveDamageFrom(attacker))
             return 0f;
 
-        amount = DamageCalculator.CalculateDamage(amount, damageType, attacker, _stats);
+        if (_damageRedirect != null)
+        {
+            var (protector, fraction) = _damageRedirect(attacker);
+            if (protector != null && protector != this && protector.CanReceiveDamageFrom(attacker))
+            {
+                float redirected = amount * Mathf.Clamp01(fraction);
+                amount -= redirected;
+                protector.ApplyDamage(redirected, damageType, attacker, critical, isMelee);
+            }
+        }
+
+        return ApplyDamage(amount, damageType, attacker, critical, isMelee);
+    }
+
+    private bool CanReceiveDamageFrom(ActorStats attacker) => !IsDead
+        && (_effects == null || (_effects.Status & EActorStatus.Invulnerable) == 0)
+        && AcceptsDamageFrom(attacker);
+
+    private float ApplyDamage(float amount, EDamageType damageType, ActorStats attacker, bool critical, bool isMelee)
+    {
+        if (amount <= 0f)
+            return 0f;
+
+        amount = DamageCalculator.CalculateDamage(amount, damageType, attacker, _stats, out float damageBeforeResistance);
         if (amount <= 0f)
             return 0f;
 
@@ -130,7 +167,7 @@ public sealed class ActorHealth : MonoBehaviour, IDamageable
             enemy.RecordGoldContributor(attacker);
 
         HealthChanged?.Invoke(CurrentHealth, MaxHealth);
-        DamageReceived?.Invoke(dealtDamage, damageType, critical);
+        DamageReceived?.Invoke(dealtDamage, damageType, critical, damageBeforeResistance);
         DamageTaken?.Invoke(dealtDamage);
         if (attacker != null && attacker.gameObject != gameObject)
         {

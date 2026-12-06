@@ -53,6 +53,12 @@ public static class DamageCalculator
 
     public static float CalculateDamage(float damage, EDamageType damageType, ActorStats attacker, ActorStats target)
     {
+        return CalculateDamage(damage, damageType, attacker, target, out _);
+    }
+
+    public static float CalculateDamage(float damage, EDamageType damageType, ActorStats attacker, ActorStats target,
+        out float damageBeforeResistance)
+    {
         damage = Mathf.Max(0f, damage);
         float multiplier = 1f;
         float resistance = 0f;
@@ -74,13 +80,15 @@ public static class DamageCalculator
                 break;
 
             case EDamageType.Pure:
-                return attacker != null && attacker.TryGetComponent(out EffectHandler effects) && effects.IsDowned
+                damageBeforeResistance = attacker != null && attacker.TryGetComponent(out EffectHandler effects) && effects.IsDowned
                     ? damage * 0.1f : damage;
+                return damageBeforeResistance;
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(damageType));
         }
 
-        return damage * multiplier * (1f - resistance);
+        damageBeforeResistance = damage * multiplier;
+        return damageBeforeResistance * (1f - resistance);
     }
 }

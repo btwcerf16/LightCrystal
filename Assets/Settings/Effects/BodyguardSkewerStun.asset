@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4455efeb2d044cbab2acd6a4cb8c02bf, type: 3}
+  m_Name: BodyguardSkewerStun
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectData
+  EffectName: "Захвачен"
+  EffectDuration: 0.5
+  EffectDescription: "Телохранитель переносит цель во время рывка."
+  EffectStats: ""
+  SpriteIcon: {fileID: 0}
+  EffectColor: {r: 0.3, g: 0.65, b: 0.9, a: 1}
+  IsBuff: 1
+  IsPermanent: 0
+  Status: 1
+  AffectedByEffectResistance: 0
+  CanPurged: 0
+  Stackable: 1
+  MaxSharedStacks: 1
+  RestartOnReapply: 0
+  TintActor: 0
+  ActorTintStrength: 0.25
+  ViewDistanceMultiplier: 1

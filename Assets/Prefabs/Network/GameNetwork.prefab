@@ -173,6 +173,7 @@ MonoBehaviour:
   _bossPrefab: {fileID: 3295282314445374176, guid: b1ddfd053c995ce4581a18d4635e94f6, type: 3}
   _bossWaveInterval: 5
   _waveEffect: {fileID: 11400000, guid: 6f746dcefd044446a65043273cf29492, type: 2}
+  _bossWaveEffect: {fileID: 11400000, guid: d293aa75d51649c886703dfe92edfb9e, type: 2}
   _mainTarget: {fileID: 0}
   _spawnArea: {fileID: 0}
   _minimumCrystalDistance: 20
