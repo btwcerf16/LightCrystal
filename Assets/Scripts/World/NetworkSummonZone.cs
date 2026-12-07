@@ -11,6 +11,7 @@ public sealed class NetworkSummonZone : NetworkBehaviour
     private SummonZone _zone;
     private double _lastTick;
     private bool _isWaveEvent;
+    private int? _completedWaves;
     private NetworkObject _eventPrefab;
     private Vector3 _eventPosition;
     private System.Action<NetworkObject> _configureEvent;
@@ -54,7 +55,11 @@ public sealed class NetworkSummonZone : NetworkBehaviour
         _capacity.Value = _zone.Capacity;
     }
 
-    public void SetWaveEvent() => _isWaveEvent = true;
+    public void SetWaveEvent(int? completedWaves = null)
+    {
+        _isWaveEvent = true;
+        _completedWaves = completedWaves;
+    }
 
     public void SetEvent(NetworkObject prefab, Vector3 position, System.Action<NetworkObject> configure = null)
     {
@@ -111,7 +116,7 @@ public sealed class NetworkSummonZone : NetworkBehaviour
         }
 
         NetworkObject summonedEvent = Instantiate(prefab, position, Quaternion.identity);
-        summonedEvent.GetComponent<IWaveEvent>().ConfigureSpawn(Capacity, _isWaveEvent);
+        summonedEvent.GetComponent<IWaveEvent>().ConfigureSpawn(Capacity, _isWaveEvent, _completedWaves);
         _configureEvent?.Invoke(summonedEvent);
         summonedEvent.Spawn(destroyWithScene: true);
         if (Capacity >= 100f)

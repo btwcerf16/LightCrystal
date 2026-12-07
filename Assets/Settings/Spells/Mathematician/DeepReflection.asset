@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ToggleSpellConfig
   SpellName: "Глубокое размышление"
   SpellDescription: "Эдвард забывает обо всём, кроме цели и расчёта траектории. Повторное нажатие снимает эффект."
-  StatsDescription: "Дальность обзора: +3\nУгол обзора: −70%\nДальность снарядов: +2\nСкорость снарядов: +1\nСкорость движения: −50%"
+  StatsDescription: "Дальность обзора: +3\nУгол обзора: −70%\nДальность снарядов: +20%\nСкорость снарядов: +1\nСкорость движения: −50%"
   IsPassive: 0
   CooldownTime: 0
   SanityCost: 0

@@ -74,7 +74,7 @@ public sealed class NetworkWaveDirector : MonoBehaviour
         if (area.TryGetPosition(crystal.transform.position, _zoneMinimumCrystalDistance, out Vector3 position))
         {
             _summonZone = Instantiate(_summonZonePrefab, position, Quaternion.identity);
-            _summonZone.SetWaveEvent();
+            _summonZone.SetWaveEvent(_director.WaveCount);
             _summonZone.EventSummoned += OnEventSummoned;
             _summonZone.NetworkObject.Spawn(destroyWithScene: true);
             return;

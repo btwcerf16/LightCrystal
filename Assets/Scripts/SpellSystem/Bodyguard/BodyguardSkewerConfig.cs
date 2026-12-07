@@ -10,6 +10,6 @@ public sealed class BodyguardSkewerConfig : SpellConfig
     public LayerMask WallMask;
     public EffectData Stun;
 
-    public override float GetRange(ActorStats owner) => Distance;
+    public override float GetRange(ActorStats owner) => Distance + (owner?.MoveSpeed.Value ?? 0f) / 3f;
     public override Spell AddSpell(GameObject owner) => owner.AddComponent<BodyguardSkewerSpell>();
 }

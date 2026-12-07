@@ -15,13 +15,13 @@ public sealed class BodyguardSkewer : MonoBehaviour
     private bool _finished;
     private bool _readyToMove;
 
-    internal void Begin(ActorHealth caster, Vector2 direction, BodyguardSkewerConfig config)
+    internal void Begin(ActorHealth caster, Vector2 direction, BodyguardSkewerConfig config, float distance)
     {
         _caster = caster;
         _direction = direction;
         _config = config;
-        _remaining = config.Distance;
-        _speed = config.Distance / config.Duration;
+        _remaining = distance;
+        _speed = distance / config.Duration;
 
         _body = GetComponent<Rigidbody2D>();
         _body.bodyType = RigidbodyType2D.Kinematic;

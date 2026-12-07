@@ -4,6 +4,8 @@ public sealed class BodyguardSkewerSpell : Spell
 {
     private BodyguardSkewer _skewer;
 
+    public float Distance => SpellData.GetRange(_ownerStats);
+
     protected override void Cast(SpellCastData data)
     {
         if (_skewer != null)
@@ -14,7 +16,7 @@ public sealed class BodyguardSkewerSpell : Spell
         var driver = new GameObject("Bodyguard Skewer");
         driver.transform.position = _owner.transform.position;
         _skewer = driver.AddComponent<BodyguardSkewer>();
-        _skewer.Begin(_owner.GetComponent<ActorHealth>(), direction, (BodyguardSkewerConfig)SpellData);
+        _skewer.Begin(_owner.GetComponent<ActorHealth>(), direction, (BodyguardSkewerConfig)SpellData, Distance);
     }
 
     protected override string GetCastError(SpellCastData data)

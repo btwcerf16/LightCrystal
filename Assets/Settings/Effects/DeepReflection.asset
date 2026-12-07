@@ -28,5 +28,5 @@ MonoBehaviour:
   MoveSpeedMultiplier: 0.5
   ProjectileSpeed: 1
   ProjectileSpeedMultiplier: 1
-  ProjectileRange: 2
-  ProjectileRangeMultiplier: 1
+  ProjectileRange: 0
+  ProjectileRangeMultiplier: 1.2

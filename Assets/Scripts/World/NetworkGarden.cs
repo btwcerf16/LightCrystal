@@ -18,7 +18,7 @@ public sealed class NetworkGarden : NetworkBehaviour, IWaveEvent
 
     public event Action<bool> Finished;
 
-    public void ConfigureSpawn(float capacity, bool isWaveEvent)
+    public void ConfigureSpawn(float capacity, bool isWaveEvent, int? completedWaves = null)
     {
         _capacity = capacity;
         _isWaveEvent = isWaveEvent;

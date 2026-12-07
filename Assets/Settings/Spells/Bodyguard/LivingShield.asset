@@ -29,7 +29,7 @@ MonoBehaviour:
   MaxCharges: 1
   SanityCost: 15
   CastTime: 0
-  SpriteIcon: {fileID: 21300000, guid: 9abf80fe5b8d4fb7b49fb01d7c7e71c4, type: 3}
+  SpriteIcon: {fileID: 21300000, guid: dbfe59390d974fe9ab7da92ccb8ac7d7, type: 3}
   Radius: 6
   PassiveFraction: 0.2
   ActiveDuration: 5

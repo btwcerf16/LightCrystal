@@ -131,10 +131,12 @@ public sealed class SpellUI : NetworkBehaviour
             bool passive = config != null && config.IsPassive;
             Text binding = HudStyle.Binding(card, "");
             binding.transform.parent.gameObject.SetActive(!passive);
-            UnityEngine.UI.Text cost = Label(card, "Cost", "", new Vector2(-4f, 3f), new Vector2(36f, 18f), 16);
+            Text cost = Label(card, "Cost", "", Vector2.zero, new Vector2(36f, 18f), 16);
             RectTransform costRect = cost.rectTransform;
             costRect.anchorMin = costRect.anchorMax = costRect.pivot = Vector2.right;
+            costRect.anchoredPosition = new Vector2(-4f, 3f);
             cost.alignment = TextAnchor.LowerRight;
+            cost.verticalOverflow = VerticalWrapMode.Overflow;
             UnityEngine.UI.Outline costOutline = cost.gameObject.AddComponent<UnityEngine.UI.Outline>();
             costOutline.effectColor = Color.black;
             costOutline.effectDistance = new Vector2(1f, -1f);

@@ -5367,6 +5367,7 @@ GameObject:
   - component: {fileID: 8123400010000000029}
   - component: {fileID: 8123400010000000030}
   - component: {fileID: 8123400010000000031}
+  - component: {fileID: 8123400010000000034}
   - component: {fileID: 4477702443826972998}
   - component: {fileID: 2839765519976864821}
   - component: {fileID: 3890409975640271699}
@@ -6092,6 +6093,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkActorVisuals
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &8123400010000000034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8496232388664145000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9848914b97de409cb9fe6d5bc7d31160, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BodyguardShieldVisuals
+  ShowTopMostFoldoutHeaderGroup: 1
+  _livingShield: {fileID: 11400000, guid: 294b86d120be59e98b0b46133db93162, type: 2}
+  _raiseShields: {fileID: 11400000, guid: e006e79ea51c5f41a28853312ab97e0e, type: 2}
+  _rangeMaterial: {fileID: 2100000, guid: 5f62302492dc73e48a282492808e074c, type: 2}
 --- !u!114 &4477702443826972998
 MonoBehaviour:
   m_ObjectHideFlags: 0

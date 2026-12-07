@@ -17,20 +17,20 @@ public class Shop : MonoBehaviour
 
     public EShopCategory Category { get; private set; }
 
-    public void Initialize(float capacityOfShop)
+    public void Initialize(float capacityOfShop, int? completedWaves = null)
     {
         if (capacityOfShop <= 40)
-            Initialize(EShopCategory.Low);
+            Initialize(EShopCategory.Low, completedWaves);
         else if (capacityOfShop <= 80)
-            Initialize(EShopCategory.Average);
+            Initialize(EShopCategory.Average, completedWaves);
         else
-            Initialize(EShopCategory.High);
+            Initialize(EShopCategory.High, completedWaves);
     }
 
-    public void Initialize(EShopCategory category)
+    public void Initialize(EShopCategory category, int? completedWaves = null)
     {
         Category = category;
-        CreateShop();
+        CreateShop(completedWaves);
     }
 
     public void Initialize(Item[] stock)
@@ -44,7 +44,7 @@ public class Shop : MonoBehaviour
         }
     }
 
-    public void CreateShop()
+    public void CreateShop(int? completedWaves = null)
     {
         Items = new Item[0];
         if (_itemDatabase == null)
@@ -53,21 +53,16 @@ public class Shop : MonoBehaviour
             return;
         }
 
-        switch (Category)
+        int[] rarityWeights = Category switch
         {
-            case EShopCategory.Low:
-                CreateCategory(_lowRarityWeights);
-                break;
-            case EShopCategory.Average:
-                CreateCategory(_averageRarityWeights);
-                break;
-            case EShopCategory.High:
-                CreateCategory(_highRarityWeights);
-                break;
-            case EShopCategory.Secret:
-                CreateCategory(_secretRarityWeights);
-                break;
-        }
+            EShopCategory.Low => _lowRarityWeights,
+            EShopCategory.Average => _averageRarityWeights,
+            EShopCategory.High => _highRarityWeights,
+            EShopCategory.Secret => _secretRarityWeights,
+            _ => null
+        };
+        if (rarityWeights != null)
+            CreateCategory(rarityWeights, completedWaves);
     }
 
     public Transform GetItemPosition(int index)
@@ -77,16 +72,29 @@ public class Shop : MonoBehaviour
         return _itemsPosition[index];
     }
 
-    private void CreateCategory(int[] rarityWeights)
+    private void CreateCategory(int[] rarityWeights, int? completedWaves)
     {
-        var itemsByRarity = new List<Item>[rarityWeights.Length];
+        var (topRarity, chanceCap) = completedWaves switch
+        {
+            null => (rarityWeights.Length, 0f),
+            < 5 => ((int)EItemRarity.Epic, 0.10f),
+            < 10 => ((int)EItemRarity.Mythical, 0.10f),
+            _ => ((int)EItemRarity.Legendary, 0.06f)
+        };
+        int lowerRarityCount = Mathf.Min(topRarity, rarityWeights.Length);
+        var itemsByRarity = new List<Item>[Mathf.Min(topRarity + 1, rarityWeights.Length)];
+        float topRarityChance = 0f;
         int totalWeight = 0;
-        for (int i = 0; i < rarityWeights.Length; i++)
+        for (int i = 0; i < itemsByRarity.Length; i++)
         {
             var rarity = (EItemRarity)i;
             itemsByRarity[i] = _itemDatabase.GetItemsByRarity(rarity, rarity);
-            if (itemsByRarity[i].Count > 0)
+            if (itemsByRarity[i].Count == 0)
+                continue;
+            if (i < lowerRarityCount)
                 totalWeight += Mathf.Max(0, rarityWeights[i]);
+            else if (_highRarityWeights[i] > 0)
+                topRarityChance = chanceCap * Mathf.Clamp01((float)rarityWeights[i] / _highRarityWeights[i]);
         }
 
         if (totalWeight == 0)
@@ -98,8 +106,16 @@ public class Shop : MonoBehaviour
         Items = new Item[Mathf.Min(3, _itemsPosition.Length)];
         for (int i = 0; i < Items.Length; i++)
         {
+            if (topRarityChance > 0f && Random.value < topRarityChance)
+            {
+                List<Item> topItems = itemsByRarity[topRarity];
+                Items[i] = topItems[Random.Range(0, topItems.Count)];
+                CreateWorldItem(i);
+                continue;
+            }
+
             int roll = Random.Range(0, totalWeight);
-            for (int rarity = 0; rarity < itemsByRarity.Length; rarity++)
+            for (int rarity = 0; rarity < lowerRarityCount; rarity++)
             {
                 var items = itemsByRarity[rarity];
                 if (items.Count == 0)

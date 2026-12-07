@@ -27,7 +27,7 @@ public sealed class StudentGreenhouseSpell : PassiveSpell
             if (enemy != null && !enemy.GetComponent<ActorHealth>().IsDead)
                 _enemies.Add(enemy);
         }
-        int limit = Mathf.Max(1, Mathf.CeilToInt(GetComponent<ActorSanity>().CurrentSanity / 100f));
+        int limit = Mathf.Max(1, Mathf.CeilToInt(GetComponent<ActorSanity>().CurrentSanity / 30.0f));
         float bonus = _enemies.Count <= limit ? config.DamageBonus : config.DamagePenalty;
         if (_bonus == bonus)
             return;

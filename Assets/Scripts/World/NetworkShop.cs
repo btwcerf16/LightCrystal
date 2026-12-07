@@ -7,6 +7,7 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
 {
     private Shop _shop;
     private float? _capacity;
+    private int? _completedWaves;
     private Item[] _stock;
     private bool _isWaveEvent;
     [SerializeField, Min(0.1f)] private float _lifetime = 60f;
@@ -31,7 +32,7 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
         if (!IsServer || !_capacity.HasValue)
             return;
         if (_stock == null)
-            _shop.Initialize(_capacity.Value);
+            _shop.Initialize(_capacity.Value, _completedWaves);
         else
             _shop.Initialize(_stock);
         SpawnItems();
@@ -78,6 +79,7 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
         Finished = null;
         _expiresAt = 0;
         _capacity = null;
+        _completedWaves = null;
         _stock = null;
         _isWaveEvent = false;
         if (!IsServer)
@@ -102,9 +104,10 @@ public class NetworkShop : NetworkBehaviour, IWaveEvent
 
     private void MarkUsed() => _wasUsed = true;
 
-    public void ConfigureSpawn(float capacity, bool isWaveEvent)
+    public void ConfigureSpawn(float capacity, bool isWaveEvent, int? completedWaves = null)
     {
         _capacity = capacity;
+        _completedWaves = completedWaves;
         _isWaveEvent = isWaveEvent;
     }
 }

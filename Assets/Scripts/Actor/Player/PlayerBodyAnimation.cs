@@ -2,9 +2,12 @@ using UnityEngine;
 
 public sealed class PlayerBodyAnimation : MonoBehaviour
 {
+    private const float ReferenceWalkSpeed = 5f;
+
     [SerializeField] private Transform _modelRoot;
     private Animator _animator;
     private ActorVisuals _visuals;
+    private ActorStats _stats;
     [SerializeField] private SpellRangePreview _reviveZone;
     [SerializeField] private DownedEffectData _downedEffect;
     private Vector3 _previousPosition;
@@ -15,6 +18,7 @@ public sealed class PlayerBodyAnimation : MonoBehaviour
     private void Awake()
     {
         _visuals = GetComponent<ActorVisuals>();
+        _stats = GetComponent<ActorStats>();
         _effects = GetComponent<EffectHandler>();
         _vitals = GetComponent<NetworkActorVitals>();
         _previousPosition = transform.position;
@@ -28,7 +32,9 @@ public sealed class PlayerBodyAnimation : MonoBehaviour
             Destroy(_animator.gameObject);
         }
 
+        _modelRoot.localScale = modelPrefab.transform.localScale;
         _animator = Instantiate(modelPrefab, _modelRoot);
+        _animator.transform.localScale = Vector3.one;
         _visuals.SetRenderers(_animator.GetComponentsInChildren<SpriteRenderer>(true));
     }
 
@@ -56,5 +62,6 @@ public sealed class PlayerBodyAnimation : MonoBehaviour
         if (!stunned && offset.sqrMagnitude > 0.000001f)
             _movingUntil = Time.time + 0.12f;
         _animator.SetBool("IsMoving", !stunned && Time.time < _movingUntil);
+        _animator.SetFloat("WalkSpeed", _stats.MoveSpeed.Value / ReferenceWalkSpeed);
     }
 }

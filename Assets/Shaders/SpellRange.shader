@@ -2,6 +2,7 @@ Shader "LightCrystal/Spell Range"
 {
     Properties
     {
+        [PerRendererData] _MainTex("Sprite Texture", 2D) = "white" {}
         _Color("Color", Color) = (0.35, 0.85, 0.9, 0.75)
         _LineWidth("Line width, pixels", Range(1, 6)) = 2
     }

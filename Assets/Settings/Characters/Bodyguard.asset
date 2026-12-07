@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterConfig
   DisplayName: "Телохранитель"
   Description: "Поддержка. Эвакуирует союзников, удерживает врагов и принимает удары за команду."
-  Preview: {fileID: 21300000, guid: 8456833c0a004af0a3eacf4ccc0a8e1c, type: 3}
-  ModelPrefab: {fileID: 3468893335613898250, guid: a4187aa1d9694e37800e2175c54f8012, type: 3}
+  Preview: {fileID: 21300000, guid: e85ed73601e946928d22d9d3169b713c, type: 3}
+  ModelPrefab: {fileID: 3468893335613898250, guid: bbe3db57a45840c89354ec4eed960b45, type: 3}
   Stats: {fileID: 11400000, guid: 6986d827c46a55f9a433b2ada7d0d5da, type: 2}
   Spells:
   - {fileID: 11400000, guid: ceef9f7d74df5753808e89df16b2bff5, type: 2}
